@@ -103,7 +103,17 @@
 .register-check{display:grid;place-items:center;width:4rem;height:4rem;border-radius:50%;background:var(--good-bg);color:var(--good)}
 .register-thanks{font-size:2.5rem}
 
+@media (max-width:1500px){
+  .register-menu{padding-inline:.875rem}
+  .register-tabs{gap:.375rem}
+  .register-tabs button{padding-inline:.625rem;font-size:.9375rem}
+}
 @media (max-height:820px){
+  .register-line{padding-block:0}
+  .register-line-main{min-height:2.75rem;padding-block:.375rem}
+  .register-who{margin-top:-.375rem;margin-bottom:.125rem}
+  .register-held{padding-block:.25rem}
+  .register-held button,.register-customer-chip{min-height:2.875rem}
   .register-menu{gap:.625rem;padding:.75rem 1rem}
   .register-tile{min-height:6.25rem;padding:.75rem}
   .register-totals{font-size:.9375rem}.register-totals .register-total{font-size:1.5rem}

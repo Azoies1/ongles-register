@@ -66,6 +66,7 @@ function useDigits(on: (k: string) => void): void {
   useEffect(() => {
     const f = (e: KeyboardEvent): void => {
       if (e.metaKey || e.ctrlKey || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return // Enter presses the button that has the focus
       if (/^\d$/.test(e.key) || e.key === 'Backspace' || e.key === 'Enter') { e.preventDefault(); ref.current(e.key) }
     }
     window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f)

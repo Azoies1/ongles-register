@@ -205,7 +205,7 @@ async function runAttempt(ctx: Ctx, id: string, timing: Partial<Timing>): Promis
       await adapter.start(env, { reference: a.reference, amountCents: a.amount_cents, tipCents: a.tip_cents })
     } catch (e) {
       const detail = e instanceof Error ? e.message : String(e)
-      if (e instanceof NotSentError) { status = 'failed'; message = say(ctx, `Nothing was sent to the terminal. You can try again. (${detail})`, `Rien n’a été envoyé au terminal. Vous pouvez réessayer. (${detail})`) }
+      if (e instanceof NotSentError) { status = 'failed'; message = detail }
       else { status = 'unknown'; message = unknownMessage(ctx) }
     }
   }

@@ -52,6 +52,20 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   // In case a message from the terminal is missed, look again now and then.
   useEffect(() => { if (!waiting) return; const t = setInterval(() => void refresh(), 3000); return () => clearInterval(t) }, [waiting])
 
+  /** A payment arrived (typed here, or approved on the terminal): move on to what is left. */
+  const count = co?.ticket.id === ticketId ? co.payments.length : null
+  const seen = useRef(count)
+  useEffect(() => {
+    const before = seen.current
+    seen.current = count
+    if (before === null || count === null || count <= before) return
+    setSplit((s) => (s && 'parts' in s && s.parts > 2 ? { parts: s.parts - 1 } : null))
+    setByHand(false)
+    setStage('method')
+    // the customer may have chosen a different tip on the terminal: that one is final
+    if (co!.payments[count - 1].attemptId) setTip(co!.tipCents)
+  }, [count])
+
   /** Fully paid: finish the sale by itself. */
   const finish = async (): Promise<void> => {
     if (busy.current) return
@@ -81,9 +95,6 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
     busy.current = false
     if (!next) return
     put(next)
-    setSplit(split && 'parts' in split && split.parts > 2 ? { parts: split.parts - 1 } : null)
-    setByHand(false)
-    setStage('method')
   }
   const sendToTerminal = async (): Promise<void> => {
     if (busy.current) return
@@ -228,12 +239,12 @@ function SplitStage({ due, onPick, onBack }: { due: number; onPick: (s: { parts:
   const ok = c > 0 && c <= due
   return (
     <Center title={L('Split payment', 'Partager le paiement')} onBack={onBack}>
-      <div className="cols-3 register-wide">
-        {[2, 3, 4].map((n) => <Button big key={n} onClick={() => onPick({ parts: n })}>{L(`In ${n}`, `En ${n}`)} · {$(Math.round(due / n))}</Button>)}
+      <div className="register-tips">
+        {[2, 3, 4].map((n) => <button type="button" key={n} onClick={() => onPick({ parts: n })}><b>{L(`In ${n}`, `En ${n}`)}</b><span className="num">{$(Math.round(due / n))}</span></button>)}
       </div>
       <p className="muted">{L('Or type the amount of the next payment', 'Ou entrez le montant du prochain paiement')}</p>
       <Keypad value={c} onChange={setC} onEnter={() => ok && onPick({ cents: c })} />
-      <Button big kind="primary" disabled={!ok} onClick={() => onPick({ cents: c })}>{c > due ? L(`Only ${$(due)} is left`, `Il reste seulement ${$(due)}`) : L(`Take ${$(c)} next`, `Encaisser ${$(c)} ensuite`)}</Button>
+      <Button big kind="primary" disabled={!ok} onClick={() => onPick({ cents: c })}>{c > due ? L(`Only ${$(due)} is left`, `Il reste seulement ${$(due)}`) : !c ? L('Type an amount', 'Entrez un montant') : L(`Take ${$(c)} next`, `Encaisser ${$(c)} ensuite`)}</Button>
     </Center>
   )
 }
