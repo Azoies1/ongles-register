@@ -103,7 +103,7 @@ describe('setup and practice', () => {
     const s = ctx.settings()
     expect(s.setupDone).toBe(true)
     expect(s.store.name).toBe('Amy Ongles Spa')
-    expect(s.terminal.provider).toBe('helcim')
+    expect(s.terminal.provider).toBe('manual')
     expect(s.appointments.provider).toBe('square')
     expect(s.receipt.lang).toBe('both')
     expect(ctx.session?.role).toBe('owner')
@@ -135,7 +135,7 @@ describe('setup and practice', () => {
     from.setSecret('terminal.helcim.apiToken', 'tok')
     const to = fresh()
     seedPractice(from, to)
-    expect(to.settings()).toMatchObject({ setupDone: true, terminal: { provider: 'helcim' } })
+    expect(to.settings()).toMatchObject({ setupDone: true, terminal: { provider: 'manual' } })
     expect(to.secret('terminal.helcim.apiToken')).toBeNull()
     const count = (t: string) => (to.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as { n: number }).n
     expect(count('items')).toBeGreaterThan(20)
