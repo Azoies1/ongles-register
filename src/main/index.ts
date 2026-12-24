@@ -150,7 +150,7 @@ function quitAnyway(): boolean {
 function createWindow(): void {
   const w = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1100, minHeight: 700, show: false, backgroundColor: '#eef0f3',
-    webPreferences: { preload: join(__dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+    webPreferences: { preload: join(__dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
   })
   win = w
   w.once('ready-to-show', () => { w.maximize(); w.show() })

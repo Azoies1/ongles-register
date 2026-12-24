@@ -1,0 +1,20 @@
+.setup{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.setup>header{display:grid;justify-items:center;gap:.5rem;padding:1rem}
+.setup-bar{display:flex;gap:.375rem}.setup-bar i{width:3rem;height:.375rem;border-radius:1rem;background:var(--line)}.setup-bar i.on{background:var(--accent)}
+.setup-body{overflow:auto;display:flex;padding:.5rem 1.5rem}
+.setup-card{margin:auto;width:min(56rem,100%);display:grid;gap:.875rem;align-content:start}
+.setup>footer{display:flex;justify-content:space-between;gap:1rem;width:min(59rem,100%);margin:0 auto;padding:1rem 1.5rem}
+.setup>footer .btn{min-width:11rem}
+.setup-choice{display:flex;align-items:center;justify-content:center;gap:.625rem;min-height:3.25rem;padding:.625rem 1rem;border:2px solid var(--line);border-radius:.875rem;background:var(--panel);font-weight:600}
+.setup-choice[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg)}
+.setup-choice.column{flex-direction:column;align-content:center;padding:2rem 1.5rem;text-align:center}.setup-choice.column b{font-size:1.25rem}
+.setup-lang{display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:min(34rem,100%);margin:1rem auto 0}.setup-lang .setup-choice{min-height:6rem;font-size:1.5rem}
+.setup-profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:1rem}
+.setup-provinces{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem}
+.setup-tax{display:grid;grid-template-columns:12rem 1fr;align-items:center;gap:1rem}
+.setup-split{display:grid;grid-template-columns:3fr 2fr;gap:2rem;align-items:start}.setup-split.even{grid-template-columns:1fr 1fr}
+.setup-preview{display:grid;gap:.25rem}.setup-preview-head{background:var(--accent);color:var(--on-accent);padding:1.5rem 1rem;border-radius:.875rem .875rem 0 0;font-size:1.35rem;overflow-wrap:anywhere}
+.setup-preview-body{display:grid;gap:.25rem;padding:1rem;background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 .875rem .875rem;overflow-wrap:anywhere}.setup-preview-body .btn{margin-top:.75rem}
+.setup-pin{display:grid;gap:.25rem;align-content:start;justify-items:stretch}.setup-pin .keypad .keys button{min-height:3.25rem}.setup-pin .keypad{gap:.375rem}.setup-pin .pin-dots{padding:.375rem}
+.setup-pin .stack{justify-items:center;padding-top:2rem}
+.setup>footer .btn>span{display:inline-flex;align-items:center;gap:.5rem}

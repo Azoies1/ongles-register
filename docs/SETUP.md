@@ -1,0 +1,68 @@
+# Setting up the register
+
+Allow about an hour. Do it on a quiet day, before relying on it.
+
+## 1. The Mac
+
+Any Intel Mac on **macOS 10.15 (Catalina)** or newer. A 2013 iMac can run Catalina: Apple menu → About This Mac shows the version, and Software Update installs it. Newer Apple-chip Macs work too, through Rosetta.
+
+Electron 32 is the last version that supports Catalina, and it no longer gets security updates. Use this Mac as a register, not for everyday web browsing or email.
+
+## 2. Install
+
+1. On GitHub open **Actions → Mac app → Run workflow**. When it finishes, download **Register-mac**.
+2. Open the `.dmg` and drag **Register** into **Applications**.
+3. The first time only: hold **Control**, click Register, choose **Open**, then **Open** again. macOS asks because the app isn't signed with a paid Apple certificate.
+4. Follow the six questions.
+
+## 3. Printer and cash drawer (Rongta RP332 + Syson 13")
+
+The drawer has no plug for the computer. Its cable goes into the **printer** (socket marked DK or with a drawer symbol). The printer tells it to open.
+
+**Network cable (recommended)**
+1. Connect the printer to the internet box (router) with a network cable. The internet itself can be down; the printer still works.
+2. Turn the printer off. Hold **FEED**, turn it on, release after a few seconds. It prints a page showing its **IP address**.
+3. In **Settings → Printer & drawer**, choose Network cable and type that address. The port is 9100.
+4. Press **Print a test page**, then **Open the drawer**.
+5. Ask whoever manages the router to reserve that address for the printer, so it doesn't change.
+
+**USB cable**: connect it, choose USB cable, then **Use this one**.
+
+| Problem | Try |
+|---|---|
+| Accents look wrong | Advanced → code page. The test page number for WPC1252 is the one you want. Or turn accents off. |
+| Prints, but the drawer stays shut | Check the drawer's cable is in the printer and the key isn't in the locked position. Then change the drawer pin under Advanced. |
+
+## 4. Helcim Smart Terminal
+
+It works right away in **manual mode**: type the amount on the terminal, then press Approved or Declined.
+
+To have the register send the amount:
+1. In your Helcim account, create an **API access** configuration that can process payments and read transactions. Copy the token.
+2. Turn on **API mode** on the terminal and note its device code.
+3. Enter both in **Settings → Card terminal → Helcim**, then **Test connection**.
+4. **Do a real $1 sale, then refund it on the terminal**, before using it with customers. Try one declined card, and one payment with a tip added on the terminal.
+
+Refunds to a card are done on the terminal, then recorded in the register.
+
+## 5. Square Appointments
+
+1. At developer.squareup.com, sign in with the store's Square account, create an application, and copy the **production access token**.
+2. Paste it in **Settings → Appointments → Square**, then **Test connection** and **Sync now**.
+
+The register only reads the schedule. Change bookings in Square as usual. Square may require a paid Appointments plan for some of this access.
+
+## 6. Backups
+
+The register backs itself up every few hours on the same Mac. That doesn't help if the Mac breaks, so choose a second place in **Settings → Backups**: a USB key that stays plugged in, or an iCloud Drive folder.
+
+## 7. Before opening day
+
+- [ ] Prices filled in (**Services & prices → Fill in prices**)
+- [ ] Taxes and registration numbers checked with your accountant
+- [ ] A PIN for each person
+- [ ] Test receipt printed, drawer opens
+- [ ] Real card test done
+- [ ] Second backup place chosen
+- [ ] Everyone has tried **Practice mode**
+- [ ] First week: compare the day's totals with Helcim each evening

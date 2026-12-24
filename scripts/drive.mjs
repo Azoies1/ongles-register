@@ -12,6 +12,8 @@ export async function launch({ setup = true, demo = false, dataDir = mkdtempSync
   delete env.NODE_OPTIONS; delete env.ELECTRON_RUN_AS_NODE
   const app = await _electron.launch({ executablePath: require('electron'), args: ['--no-sandbox', '--disable-gpu', '.'], env })
   const page = await app.firstWindow()
+  // a headless Linux box has no keychain: without this, saving an API token is refused
+  if (process.platform === 'linux') await app.evaluate(({ safeStorage }) => safeStorage.setUsePlainTextEncryption(true))
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })

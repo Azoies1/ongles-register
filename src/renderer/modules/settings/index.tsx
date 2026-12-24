@@ -1,0 +1,48 @@
+import { useState, type ComponentType } from 'react'
+import { Archive, CalendarDays, CreditCard, Dumbbell, History, Info, Palette, Percent, Printer, ReceiptText, ShoppingBag, Store, ToggleRight, type LucideIcon } from 'lucide-react'
+import { Settings as Gear } from 'lucide-react'
+import { app } from '@/lib/app'
+import { L } from '@/lib/i18n'
+import { Page } from '@/ui/kit'
+import type { ScreenModule } from '../types'
+import { SavedMark } from './parts'
+import { Features, Look, StoreSection, Taxes } from './store'
+import { Selling } from './selling'
+import { Receipt } from './receipt'
+import { PrinterSection } from './printer'
+import { Appointments, Terminal } from './connections'
+import { About, Activity, Backups, Practice } from './system'
+import './style.css'
+
+const sections: { id: string; label: [string, string]; icon: LucideIcon; Body: ComponentType }[] = [
+  { id: 'store', label: ['Store', 'Commerce'], icon: Store, Body: StoreSection },
+  { id: 'look', label: ['Look', 'Apparence'], icon: Palette, Body: Look },
+  { id: 'features', label: ['Features', 'Fonctions'], icon: ToggleRight, Body: Features },
+  { id: 'taxes', label: ['Taxes', 'Taxes'], icon: Percent, Body: Taxes },
+  { id: 'selling', label: ['Selling', 'La vente'], icon: ShoppingBag, Body: Selling },
+  { id: 'receipt', label: ['Receipt', 'Reçu'], icon: ReceiptText, Body: Receipt },
+  { id: 'printer', label: ['Printer & drawer', 'Imprimante et tiroir'], icon: Printer, Body: PrinterSection },
+  { id: 'terminal', label: ['Card terminal', 'Terminal de paiement'], icon: CreditCard, Body: Terminal },
+  { id: 'appointments', label: ['Appointments', 'Rendez-vous'], icon: CalendarDays, Body: Appointments },
+  { id: 'backups', label: ['Backups', 'Sauvegardes'], icon: Archive, Body: Backups },
+  { id: 'practice', label: ['Practice mode', 'Mode pratique'], icon: Dumbbell, Body: Practice },
+  { id: 'activity', label: ['Activity log', 'Journal d’activité'], icon: History, Body: Activity },
+  { id: 'about', label: ['About', 'À propos'], icon: Info, Body: About }
+]
+
+function Screen(): JSX.Element {
+  const wanted = app.use((s) => s.params.section)
+  const [id, setId] = useState(wanted ?? 'store')
+  const current = sections.find((s) => s.id === id) ?? sections[0]
+  return (
+    <Page title={L('Settings', 'Réglages')} actions={<SavedMark />}>
+      <div className="settings">
+        <nav className="settings-nav" aria-label={L('Settings sections', 'Sections des réglages')}>
+          {sections.map((s) => <button type="button" key={s.id} aria-current={s === current ? 'page' : undefined} onClick={() => setId(s.id)}><s.icon size={20} aria-hidden />{L(...s.label)}</button>)}
+        </nav>
+        <div className="settings-body" key={current.id}><h2>{L(...current.label)}</h2><current.Body /></div>
+      </div>
+    </Page>
+  )
+}
+export default { id: 'settings', label: ['Settings', 'Réglages'], icon: Gear, needs: 'manageSettings', Screen } satisfies ScreenModule

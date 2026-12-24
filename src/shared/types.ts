@@ -78,7 +78,7 @@ export interface Sale {
   id: ID; number: number; type: 'sale' | 'refund'; refundOf: ID | null; refundOfNumber: number | null; reason: string
   shiftId: ID; cashierId: ID; cashierName: string; customerId: ID | null; customerName: string | null; note: string
   subtotalCents: number; discountCents: number; netCents: number; taxCents: number; taxes: TaxAmount[]
-  totalCents: number; tipCents: number; roundingCents: number
+  totalCents: number; tipCents: number; roundingCents: number; /** tip already given back through refunds, positive */ refundedTipCents: number
   lines: SaleLine[]; payments: Payment[]; tips: TipShare[]; createdAt: string
 }
 export interface SaleSummary {

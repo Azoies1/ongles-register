@@ -24,13 +24,15 @@ const lineRows = (ctx: Ctx, saleId: string): LineRow[] => ctx.db.prepare(`SELECT
 const tipShares = (ctx: Ctx, saleId: string): TipShare[] =>
   ctx.db.prepare('SELECT staff_id AS staffId, staff_name AS staffName, cents FROM tip_shares WHERE sale_id = ? ORDER BY rowid').all(saleId) as TipShare[]
 
+const refundedTip = (ctx: Ctx, saleId: string): number => -(ctx.db.prepare('SELECT COALESCE(SUM(tip_cents), 0) AS n FROM sales WHERE refund_of = ?').get(saleId) as { n: number }).n || 0
+
 export function loadSale(ctx: Ctx, id: string): Sale {
   const s = ctx.db.prepare('SELECT s.*, o.number AS refund_of_number FROM sales s LEFT JOIN sales o ON o.id = s.refund_of WHERE s.id = ?').get(id) as SaleRow | undefined
   if (!s) throw new AppError('NOT_FOUND', 'That sale was not found. Search for it again.', 'Cette vente est introuvable. Cherchez-la de nouveau.')
   return {
     id: s.id, number: s.number, type: s.type, refundOf: s.refund_of, refundOfNumber: s.refund_of_number, reason: s.reason, shiftId: s.shift_id, cashierId: s.cashier_id,
     cashierName: s.cashier_name, customerId: s.customer_id, customerName: s.customer_name, note: s.note, subtotalCents: s.subtotal_cents, discountCents: s.discount_cents,
-    netCents: s.net_cents, taxCents: s.tax_cents, taxes: JSON.parse(s.taxes), totalCents: s.total_cents, tipCents: s.tip_cents, roundingCents: s.rounding_cents, createdAt: s.created_at,
+    netCents: s.net_cents, taxCents: s.tax_cents, taxes: JSON.parse(s.taxes), totalCents: s.total_cents, tipCents: s.tip_cents, roundingCents: s.rounding_cents, refundedTipCents: refundedTip(ctx, id), createdAt: s.created_at,
     lines: lineRows(ctx, id).map((l) => ({
       id: l.id, kind: l.kind, itemId: l.item_id, categoryName: l.category_name, name: l.name, qty: l.qty, unitCents: l.unit_cents, grossCents: l.gross_cents, discountCents: l.discount_cents,
       netCents: l.net_cents, taxCents: l.tax_cents, taxes: JSON.parse(l.taxes), staffId: l.staff_id, staffName: l.staff_name, giftCode: l.gift_code, refundOf: l.refund_of,
@@ -92,7 +94,7 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
       return { o, qty, net, gross: o.unit_cents * qty, taxes, tax: taxes.reduce((a, t) => a + t.cents, 0) }
     })
 
-    const tipLeft = sale.tipCents + (ctx.db.prepare('SELECT COALESCE(SUM(tip_cents), 0) AS n FROM sales WHERE refund_of = ?').get(sale.id) as { n: number }).n
+    const tipLeft = sale.tipCents - sale.refundedTipCents
     if (tip > tipLeft) throw new AppError('CONFLICT', `Only ${money(tipLeft)} of tip can still be refunded.`, `On peut encore rembourser seulement ${money(tipLeft, 'fr')} de pourboire.`)
 
     const sum = (f: (l: (typeof lines)[number]) => number): number => lines.reduce((a, l) => a + f(l), 0)

@@ -84,7 +84,7 @@ export function startAppointmentSync(ctx: Ctx): () => void {
 /** Made-up appointments for practice mode, built from the store's own staff and services. */
 function samples(ctx: Ctx): Appointment[] {
   const staff = ctx.db.prepare('SELECT name, external_id FROM staff WHERE active = 1 ORDER BY created_at').all() as { name: string; external_id: string | null }[]
-  const items = ctx.db.prepare("SELECT name, price_cents, duration_min FROM items WHERE active = 1 AND kind = 'service' ORDER BY sort, name LIMIT 4").all() as { name: string; price_cents: number | null; duration_min: number | null }[]
+  const items = ctx.db.prepare(`SELECT ${ctx.settings().language === 'fr' ? "COALESCE(NULLIF(name_fr, ''), name)" : 'name'} AS name, price_cents, duration_min FROM items WHERE active = 1 AND kind = 'service' ORDER BY sort, name LIMIT 4`).all() as { name: string; price_cents: number | null; duration_min: number | null }[]
   const today = new Date()
   return [[10, 0, 'Marie'], [13, 30, 'Sophie'], [16, 0, 'Julie']].map(([hour, minute, name], i) => {
     const item = items[i % Math.max(1, items.length)] ?? { name: 'Service', price_cents: 3500, duration_min: 45 }

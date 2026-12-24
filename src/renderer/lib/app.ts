@@ -11,7 +11,7 @@ export function applySettings(s: Settings): void {
   r.dataset.mode = s.appearance.mode
   r.style.setProperty('--accent', s.appearance.accent)
   r.style.setProperty('--on-accent', readableOn(s.appearance.accent))
-  r.style.fontSize = `${16 * s.appearance.textScale}px`
+  r.style.fontSize = `calc(clamp(16px, .94vw, 20px) * ${s.appearance.textScale})`
   document.title = s.store.name
   app.set({ settings: s })
 }

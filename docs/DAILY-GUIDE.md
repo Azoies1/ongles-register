@@ -1,0 +1,31 @@
+# Using the register
+
+**Morning** — Click your name, type your PIN. Count the money in the drawer, type it, press **Open the day**.
+
+**A sale**
+1. Click each service. Click who did it.
+2. Press the big **Take $…** button.
+3. Choose the tip, then how they pay.
+   - *Cash*: click the bill they gave you. The screen shows the change.
+   - *Card*: follow the screen.
+4. **Print receipt** if they want it, then **New sale**.
+
+**They have an appointment** — Open **Appointments**, find them, press **Check out**.
+
+**Someone else needs to pay first** — Press **Hold**. Click the held bill to come back.
+
+**Two people share, or two ways to pay** — Press **Split payment**.
+
+**A mistake after paying** — **Receipts**, find it, **Refund**. A manager types their PIN.
+
+**Evening** — **Cash drawer → Close the day**. Count, type what you counted, press **Close the day**.
+
+## If something goes wrong
+
+| | |
+|---|---|
+| "We lost contact with the terminal" | Look at the terminal. If it says APPROVED, press **Yes, approved**. If not, press **No**. Never charge again before looking. |
+| Internet is down | Keep selling. Type card amounts on the terminal yourself. |
+| Printer doesn't answer | Is it on? Is there paper? Then print again. The sale is already saved. |
+| Power cut | Turn everything on again. Nothing is lost, even a bill in progress. |
+| Want to try something safely | Settings → **Practice mode** (a manager starts it). |
