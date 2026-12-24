@@ -14,7 +14,7 @@ export type ItemKind = 'service' | 'product'
 export interface Category { id: ID; name: string; nameFr: string; color: string; sort: number; active: boolean }
 export interface Item {
   id: ID; categoryId: ID | null; kind: ItemKind; name: string; nameFr: string
-  /** null means "ask for the price at the register". */ priceCents: number | null
+  /** null means "ask for the price at the register". */ priceCents: number | null; /** a starting price ("55+"): the register asks for the final amount */ priceFrom: boolean
   durationMin: number | null; taxIds: string[]; sku: string | null
   trackStock: boolean; stockQty: number; lowStockAt: number | null
   sort: number; active: boolean; externalId: string | null
@@ -144,7 +144,7 @@ export interface Settings {
 export type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T
 
 /** A store profile pre-fills setup. See profiles/. */
-export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; durationMin?: number }[] }[] }
+export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; durationMin?: number; /** the service's id in the appointment system */ externalId?: string }[] }[] }
 
 export interface AuditEntry { id: number; at: string; staffName: string; action: string; detail: string }
 export interface PrintResult { ok: boolean; message: string }

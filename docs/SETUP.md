@@ -58,7 +58,7 @@ The register backs itself up every few hours on the same Mac. That doesn't help 
 
 ## 7. Before opening day
 
-- [ ] Prices filled in (**Services & prices → Fill in prices**)
+- [ ] Prices checked in **Services & prices**
 - [ ] Taxes and registration numbers checked with your accountant
 - [ ] A PIN for each person
 - [ ] Test receipt printed, drawer opens

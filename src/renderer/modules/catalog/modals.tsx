@@ -33,7 +33,7 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
   const { taxes } = useSettings()
   const [f, setF] = useState({
     name: item?.name ?? '', nameFr: item?.nameFr ?? '', kind: item?.kind ?? ('service' as ItemKind), categoryId: item ? item.categoryId : defaultCategory,
-    priceCents: item?.priceCents ?? null, duration: item?.durationMin?.toString() ?? '', taxIds: item?.taxIds ?? taxes.map((t) => t.id), sku: item?.sku ?? '',
+    priceCents: item?.priceCents ?? null, priceFrom: item?.priceFrom ?? false, duration: item?.durationMin?.toString() ?? '', taxIds: item?.taxIds ?? taxes.map((t) => t.id), sku: item?.sku ?? '',
     trackStock: item?.trackStock ?? false, stockQty: String(item?.stockQty ?? 0), low: item?.lowStockAt?.toString() ?? ''
   })
   const [qty, setQty] = useState(item?.stockQty ?? 0), [adjust, setAdjust] = useState(false), [busy, setBusy] = useState(false)
@@ -42,7 +42,7 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
   const save = async (): Promise<void> => {
     setBusy(true)
     const out = await attempt(call('catalog.saveItem', {
-      id: item?.id, name: f.name.trim() || f.nameFr.trim(), nameFr: f.nameFr.trim(), kind: f.kind, categoryId: f.categoryId || null, priceCents: f.priceCents,
+      id: item?.id, name: f.name.trim() || f.nameFr.trim(), nameFr: f.nameFr.trim(), kind: f.kind, categoryId: f.categoryId || null, priceCents: f.priceCents, priceFrom: f.priceFrom,
       durationMin: f.kind === 'service' ? whole(f.duration) : null, taxIds: f.taxIds, sku: f.sku.trim() || null,
       trackStock: f.kind === 'product' && f.trackStock, lowStockAt: f.kind === 'product' && f.trackStock ? whole(f.low) : null,
       ...(item ? {} : { stockQty: f.kind === 'product' && f.trackStock ? Number(f.stockQty || 0) : 0 })
@@ -71,6 +71,7 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
       {f.kind === 'service' && <Field label={L('Duration (minutes)', 'Durée (minutes)')}><Input inputMode="numeric" value={f.duration} onChange={(e) => set({ duration: e.target.value.replace(/\D/g, '') })} /></Field>}
       <Field label={L('Code or barcode (optional)', 'Code ou code-barres (facultatif)')}><Input value={f.sku} onChange={(e) => set({ sku: e.target.value })} /></Field>
     </div>
+      {f.priceCents !== null && <Toggle label={L('This is a starting price', 'C’est un prix de départ')} help={L('Shown with a +. The register asks for the final price each time.', 'Affiché avec un +. La caisse demande le prix final à chaque fois.')} on={f.priceFrom} onChange={(priceFrom) => set({ priceFrom })} />}
     {f.kind === 'product' && <>
       <Toggle label={L('Count the stock', 'Compter le stock')} help={L('The number goes down with each sale.', 'Le nombre diminue à chaque vente.')} on={f.trackStock} onChange={(trackStock) => set({ trackStock })} />
       {f.trackStock && <div className="cols-2">

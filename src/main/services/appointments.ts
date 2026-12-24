@@ -106,11 +106,11 @@ const select = `SELECT a.json AS json, t.id AS ticket_id, COALESCE(a.sale_id, s.
   LEFT JOIN tickets t ON t.id = a.ticket_id LEFT JOIN sales s ON s.ticket_id = a.ticket_id`
 const fromRow = (r: Row): Appointment => ({ ...(JSON.parse(r.json) as Appointment), ticketId: r.ticket_id, saleId: r.sale_id })
 
-type ItemRow = { id: string; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; tax_ids: string; external_id: string | null }
+type ItemRow = { id: string; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; price_from: number; tax_ids: string; external_id: string | null }
 const same = (a: string, b: string): boolean => !!a.trim() && a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase()
 
 function lines(ctx: Ctx, a: Appointment): TicketLine[] {
-  const items = ctx.db.prepare('SELECT id, kind, name, name_fr, price_cents, tax_ids, external_id FROM items WHERE active = 1').all() as ItemRow[]
+  const items = ctx.db.prepare('SELECT id, kind, name, name_fr, price_cents, price_from, tax_ids, external_id FROM items WHERE active = 1').all() as ItemRow[]
   const staff = ctx.db.prepare('SELECT id, name, external_id FROM staff WHERE active = 1').all() as { id: string; name: string; external_id: string | null }[]
   return a.services.map((s) => {
     const item = items.find((i) => !!s.externalId && i.external_id === s.externalId) ?? items.find((i) => same(i.name, s.name) || same(i.name_fr, s.name))
@@ -122,7 +122,7 @@ function lines(ctx: Ctx, a: Appointment): TicketLine[] {
       name: (item && ((french && item.name_fr) || item.name)) || s.name || text(ctx, 'Service', 'Service'),
       qty: 1, unitCents: price ?? 0,
       taxIds: item ? (JSON.parse(item.tax_ids) as Item['taxIds']) : ctx.settings().taxes.map((t) => t.id),
-      discount: null, staffId: person?.id ?? null, note: price == null ? text(ctx, 'Check price', 'Vérifier le prix') : '', giftCode: null
+      discount: null, staffId: person?.id ?? null, note: price == null || item?.price_from ? text(ctx, 'Check price', 'Vérifier le prix') : '', giftCode: null
     }
   })
 }

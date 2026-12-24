@@ -39,7 +39,7 @@ function Screen(): JSX.Element {
   }
   const pick = useCallback((item: Item) => {
     if (locked()) return
-    if (item.priceCents === null) setOpen({ kind: 'price', item })
+    if (item.priceCents === null || item.priceFrom) setOpen({ kind: 'price', item })
     else addItem(item, item.priceCents)
   }, [])
 

@@ -1,7 +1,7 @@
 {
   "id": "amy-ongles-spa",
   "label": "Amy Ongles Spa",
-  "description": "Nail salon starter set. Prices are to be filled in: until then, the register asks for the price at each sale. Check services, taxes and the printer address before using it.",
+  "description": "Services and prices from the store's August 2026 price list. Check taxes and the printer address before using it.",
   "settings": {
     "store": {
       "name": "Amy Ongles Spa",
@@ -17,7 +17,10 @@
       "provider": "manual"
     },
     "appointments": {
-      "provider": "square"
+      "provider": "square",
+      "config": {
+        "locationId": "L64G3SSEJFVGC"
+      }
     },
     "printer": {
       "driver": "network",
@@ -26,306 +29,475 @@
   },
   "categories": [
     {
-      "name": "Manicure",
-      "nameFr": "Manucure",
+      "name": "Manicure & pedicure",
+      "nameFr": "Manucure et pédicure",
       "color": "#b8456b",
       "items": [
         {
-          "name": "Classic manicure",
-          "nameFr": "Manucure classique",
+          "name": "Manicure",
+          "nameFr": "Manucure",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 30
+          "priceCents": 2500,
+          "durationMin": 30,
+          "externalId": "3K3OLT6OMCAWSWV64YSUOEJ6"
         },
         {
-          "name": "Spa manicure",
-          "nameFr": "Manucure spa",
+          "name": "Manicure Shellac",
+          "nameFr": "Manucure Shellac",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 45
+          "priceCents": 4000,
+          "durationMin": 35,
+          "externalId": "GNS33AU2E6EM7GRPYGWB53LY"
         },
         {
-          "name": "French manicure",
-          "nameFr": "Manucure française",
+          "name": "Pedicure",
+          "nameFr": "Pédicure",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 45
+          "priceCents": 4000,
+          "durationMin": 30,
+          "externalId": "NAQGQAEYWNIQ7TTUBFUBF26X"
         },
         {
-          "name": "Gel manicure",
-          "nameFr": "Manucure au gel",
+          "name": "Pedicure Shellac",
+          "nameFr": "Pédicure Shellac",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 45
+          "priceCents": 5000,
+          "durationMin": 45,
+          "externalId": "B3VPXUMDJ2CTNUJ2RFP57ZC3"
         },
         {
-          "name": "Kids manicure",
-          "nameFr": "Manucure enfant",
+          "name": "Pedicure Deluxe",
+          "nameFr": "Pédicure de luxe",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 20
+          "priceCents": 7000,
+          "durationMin": 60,
+          "externalId": "YWYVK3KUTLF44BOTI7SNC353"
+        },
+        {
+          "name": "Manicure & Pedicure",
+          "nameFr": "Manucure et pédicure",
+          "kind": "service",
+          "priceCents": 6000,
+          "durationMin": 60,
+          "externalId": "6PRN2OBWF2LX6V4FH5H4ACW2"
+        },
+        {
+          "name": "Manicure & Pedicure Shellac",
+          "nameFr": "Manucure et pédicure Shellac",
+          "kind": "service",
+          "priceCents": 8500,
+          "durationMin": 80,
+          "externalId": "7IIEOKSIDOTHSC7MKI27ODAL"
+        },
+        {
+          "name": "Color Change - Hands",
+          "nameFr": "Changement de couleur - Mains",
+          "kind": "service",
+          "priceCents": 1500,
+          "durationMin": 20,
+          "externalId": "2XQL7ZK6I2POLJTR24LYVREI"
+        },
+        {
+          "name": "Color Change - Toes",
+          "nameFr": "Changement de couleur - Orteils",
+          "kind": "service",
+          "priceCents": 2000,
+          "durationMin": 25,
+          "externalId": "J2FX4CIV4NFO6VW7LFNFWPIR"
+        },
+        {
+          "name": "Color Change Shellac - Hands",
+          "nameFr": "Changement de couleur Shellac - Mains",
+          "kind": "service",
+          "priceCents": 3000,
+          "durationMin": 30,
+          "externalId": "UJXSQVS3BX7LTIQ5ABOLIQ3K"
+        },
+        {
+          "name": "Color Change Shellac - Toes",
+          "nameFr": "Changement de couleur Shellac - Orteils",
+          "kind": "service",
+          "priceCents": 3500,
+          "durationMin": 40,
+          "externalId": "MLFWXRUVIMDFVAGZIH2M35RF"
+        },
+        {
+          "name": "Shellac Removal",
+          "nameFr": "Retrait de Shellac",
+          "kind": "service",
+          "priceCents": 2000,
+          "durationMin": 15,
+          "externalId": "HX3XX367LNCOS7UG5HB2DWNU"
         }
       ]
     },
     {
-      "name": "Pedicure",
-      "nameFr": "Pédicure",
-      "color": "#2f7d8c",
+      "name": "Nail services",
+      "nameFr": "Services d’ongles",
+      "color": "#7a4fb3",
       "items": [
         {
-          "name": "Classic pedicure",
-          "nameFr": "Pédicure classique",
+          "name": "Acrylic Full Set",
+          "nameFr": "Pose complète acrylique",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 45
+          "priceCents": 5500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "SSNH4EYQ5EGNVMW5JPWIPYBG"
         },
         {
-          "name": "Spa pedicure",
-          "nameFr": "Pédicure spa",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
-        },
-        {
-          "name": "Gel pedicure",
-          "nameFr": "Pédicure au gel",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
-        },
-        {
-          "name": "French pedicure",
-          "nameFr": "Pédicure française",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
-        }
-      ]
-    },
-    {
-      "name": "Nail extensions",
-      "nameFr": "Pose d’ongles / extensions",
-      "color": "#7a4fb5",
-      "items": [
-        {
-          "name": "Acrylic full set",
-          "nameFr": "Pose complète en acrylique",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 75
-        },
-        {
-          "name": "Acrylic fill",
+          "name": "Acrylic Refill",
           "nameFr": "Remplissage acrylique",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
+          "priceCents": 4500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "2OC2O65MDHADYCSD5X6OBQW3"
         },
         {
-          "name": "Gel extensions",
-          "nameFr": "Extensions au gel",
+          "name": "Bio Gel Full Set",
+          "nameFr": "Pose complète Bio Gel",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 90
+          "priceCents": 6500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "4Q4WJ3VV2DTG4RJNZAFJOIPT"
         },
         {
-          "name": "Extension fill",
-          "nameFr": "Remplissage d’extensions",
+          "name": "Bio Gel Refill",
+          "nameFr": "Remplissage Bio Gel",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
-        }
-      ]
-    },
-    {
-      "name": "Gel",
-      "nameFr": "Gel",
-      "color": "#c2612c",
-      "items": [
-        {
-          "name": "Gel polish - hands",
-          "nameFr": "Vernis gel - mains",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 30
+          "priceCents": 5500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "X3XRDIU2SYIKI6SIQO2NAH27"
         },
         {
-          "name": "Gel polish - feet",
-          "nameFr": "Vernis gel - pieds",
+          "name": "Gel X",
+          "nameFr": "Gel X",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 30
+          "priceCents": 6500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "ZW4NN7LDVNNXJTJWTQZJRBMW"
         },
         {
-          "name": "Builder gel",
-          "nameFr": "Gel de construction",
+          "name": "Dip Full Set",
+          "nameFr": "Pose complète poudre (dip)",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 60
+          "priceCents": 6500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "D7NKIUD4JLKZSLZSTYSI273Y"
         },
         {
-          "name": "Gel removal",
-          "nameFr": "Retrait du gel",
+          "name": "Dip Refill",
+          "nameFr": "Remplissage poudre (dip)",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 20
-        }
-      ]
-    },
-    {
-      "name": "Treatments",
-      "nameFr": "Soins",
-      "color": "#3f8f5b",
-      "items": [
-        {
-          "name": "Paraffin treatment",
-          "nameFr": "Traitement à la paraffine",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
+          "priceCents": 5500,
+          "priceFrom": true,
+          "durationMin": 30,
+          "externalId": "6VS6GQIU2LVSAMIXAEYLJRX6"
         },
         {
-          "name": "Hand treatment",
-          "nameFr": "Soin des mains",
+          "name": "French Tip",
+          "nameFr": "Pointe française",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 20
+          "priceCents": 1000,
+          "priceFrom": true
         },
         {
-          "name": "Foot treatment",
-          "nameFr": "Soin des pieds",
+          "name": "Chrome",
+          "nameFr": "Chrome",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 20
+          "priceCents": 1000,
+          "priceFrom": true
         },
         {
-          "name": "Callus treatment",
-          "nameFr": "Traitement des callosités",
+          "name": "Diamond Cateye",
+          "nameFr": "Œil de chat diamant",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
-        }
-      ]
-    },
-    {
-      "name": "Extras",
-      "nameFr": "Extras",
-      "color": "#8a6d1f",
-      "items": [
-        {
-          "name": "Nail art",
-          "nameFr": "Décoration d’ongles",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
+          "priceCents": 1500
         },
         {
-          "name": "Nail repair",
-          "nameFr": "Réparation d’un ongle",
+          "name": "Ombre",
+          "nameFr": "Ombré",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 10
+          "priceCents": 1500
         },
         {
-          "name": "French finish",
-          "nameFr": "Fini français",
+          "name": "Nail removal",
+          "nameFr": "Retrait des ongles",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 10
-        },
-        {
-          "name": "Polish change",
-          "nameFr": "Changement de vernis",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
-        },
-        {
-          "name": "Removal",
-          "nameFr": "Retrait",
-          "kind": "service",
-          "priceCents": null,
-          "durationMin": 20
+          "priceCents": 2000
         }
       ]
     },
     {
       "name": "Waxing",
       "nameFr": "Épilation",
-      "color": "#8a5a2b",
+      "color": "#c0662a",
       "items": [
         {
-          "name": "Eyebrow wax",
-          "nameFr": "Épilation des sourcils",
+          "name": "Eyebrows",
+          "nameFr": "Sourcils",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
+          "priceCents": 2000,
+          "durationMin": 15,
+          "externalId": "CPP4FDLLVPDFGDJSC7ENRXYC"
         },
         {
-          "name": "Upper lip wax",
-          "nameFr": "Épilation de la lèvre supérieure",
+          "name": "Eyebrow Tint",
+          "nameFr": "Teinture des sourcils",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 10
+          "priceCents": 2500,
+          "durationMin": 15,
+          "externalId": "IPJQVIJCAHGHXVRJO33RO7KW"
         },
         {
-          "name": "Half leg wax",
-          "nameFr": "Épilation demi-jambes",
+          "name": "Chin",
+          "nameFr": "Menton",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 30
+          "priceCents": 1000,
+          "durationMin": 15,
+          "externalId": "MDPMC5P2ZJV6PTDIIEKZUNTF"
         },
         {
-          "name": "Full leg wax",
-          "nameFr": "Épilation jambes complètes",
+          "name": "Upper Lip",
+          "nameFr": "Lèvre supérieure",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 45
+          "priceCents": 1000,
+          "durationMin": 15,
+          "externalId": "4HMNXH5DUEZNQFJEIRU2VHCO"
+        },
+        {
+          "name": "Full face",
+          "nameFr": "Visage complet",
+          "kind": "service",
+          "priceCents": 3500,
+          "durationMin": 15,
+          "externalId": "EU4ZLETSSX5HIWAXBY2LBWWX"
+        },
+        {
+          "name": "Full Arms",
+          "nameFr": "Bras complets",
+          "kind": "service",
+          "priceCents": 2500,
+          "durationMin": 35,
+          "externalId": "TEM4CBMKFWU5J7GJ36GHPO3Z"
+        },
+        {
+          "name": "Half Arms",
+          "nameFr": "Demi-bras",
+          "kind": "service",
+          "priceCents": 1500,
+          "durationMin": 20,
+          "externalId": "AZKMOARZZUWO5TJRGIX3LMNA"
+        },
+        {
+          "name": "Full Legs",
+          "nameFr": "Jambes complètes",
+          "kind": "service",
+          "priceCents": 4500,
+          "durationMin": 35,
+          "externalId": "EZHWWZZ2FUR7IX2XQIHYPXRW"
+        },
+        {
+          "name": "Half legs",
+          "nameFr": "Demi-jambes",
+          "kind": "service",
+          "priceCents": 2500,
+          "durationMin": 20,
+          "externalId": "QCMEW4MYIBQMNPX54ZTG76HG"
+        },
+        {
+          "name": "Bikini",
+          "nameFr": "Bikini",
+          "kind": "service",
+          "priceCents": 2500,
+          "durationMin": 15,
+          "externalId": "A7RFPFJU5SON53X5B5TLXEJ3"
+        },
+        {
+          "name": "Full Legs & Bikini",
+          "nameFr": "Jambes complètes et bikini",
+          "kind": "service",
+          "priceCents": 6500,
+          "durationMin": 40,
+          "externalId": "JUGJUVYKQFRSAOQIK24FJUPY"
+        },
+        {
+          "name": "Brazilian",
+          "nameFr": "Brésilien",
+          "kind": "service",
+          "priceCents": 4000
+        },
+        {
+          "name": "Underarms",
+          "nameFr": "Aisselles",
+          "kind": "service",
+          "priceCents": 1500,
+          "durationMin": 15,
+          "externalId": "VW5Y53NWH3KWCGSCB4O3AQCQ"
         }
       ]
     },
     {
-      "name": "Ear piercing",
-      "nameFr": "Perçage d’oreilles",
+      "name": "Eyelashes",
+      "nameFr": "Cils",
+      "color": "#2f7d8c",
+      "items": [
+        {
+          "name": "Eyelash Volume New Set",
+          "nameFr": "Cils volume - Nouvelle pose",
+          "kind": "service",
+          "priceCents": 13000,
+          "priceFrom": true,
+          "durationMin": 120,
+          "externalId": "7R4EICFWGNLVRB5GG3GP32GF"
+        },
+        {
+          "name": "Eyelash Volume Refill",
+          "nameFr": "Cils volume - Remplissage",
+          "kind": "service",
+          "priceCents": 8000,
+          "priceFrom": true,
+          "durationMin": 90,
+          "externalId": "RYQIOLLPZ4DLE4DEGZX4VB75"
+        },
+        {
+          "name": "Eyelash Classic New Set",
+          "nameFr": "Cils classiques - Nouvelle pose",
+          "kind": "service",
+          "priceCents": 10000,
+          "priceFrom": true,
+          "durationMin": 90,
+          "externalId": "KNJYEQIM4MMJCEC6HS4LWTGD"
+        },
+        {
+          "name": "Eyelash Classic Refill",
+          "nameFr": "Cils classiques - Remplissage",
+          "kind": "service",
+          "priceCents": 6500,
+          "priceFrom": true,
+          "durationMin": 60,
+          "externalId": "VF3I33YRILTCDB6EGAXFZWCE"
+        },
+        {
+          "name": "Lash Lift",
+          "nameFr": "Rehaussement de cils",
+          "kind": "service",
+          "priceCents": 3500,
+          "durationMin": 40,
+          "externalId": "CSK6RUSLMLKJDBPSOWTA6JSI"
+        }
+      ]
+    },
+    {
+      "name": "Massage",
+      "nameFr": "Massage",
+      "color": "#3f8f5c",
+      "items": [
+        {
+          "name": "Massage - 30 min",
+          "nameFr": "Massage - 30 min",
+          "kind": "service",
+          "priceCents": 7000,
+          "durationMin": 30,
+          "externalId": "KB6DKN4CTVFTXDWPNG3DVMNL"
+        },
+        {
+          "name": "Massage - 60 min",
+          "nameFr": "Massage - 60 min",
+          "kind": "service",
+          "priceCents": 10000,
+          "durationMin": 60,
+          "externalId": "G3B7MAQ3HBSBC4UGV56PAVZY"
+        }
+      ]
+    },
+    {
+      "name": "Head spa",
+      "nameFr": "Spa capillaire",
+      "color": "#3a6ea5",
+      "items": [
+        {
+          "name": "Head Spa",
+          "nameFr": "Spa capillaire",
+          "kind": "service",
+          "priceCents": 5500,
+          "durationMin": 40,
+          "externalId": "TIZUB6KIBR7ILIYWMRVZFDVI"
+        },
+        {
+          "name": "Deluxe Head Spa",
+          "nameFr": "Spa capillaire de luxe",
+          "kind": "service",
+          "priceCents": 10000,
+          "durationMin": 75,
+          "externalId": "U3ES2PICCMUSEFHRPBAIHC52"
+        }
+      ]
+    },
+    {
+      "name": "Permanent makeup",
+      "nameFr": "Maquillage permanent",
+      "color": "#8a6d1f",
+      "items": [
+        {
+          "name": "Permanent Eyebrows",
+          "nameFr": "Sourcils permanents",
+          "kind": "service",
+          "priceCents": 40000,
+          "durationMin": 120,
+          "externalId": "RTTNX4VYBN7XT45UAP4Z27PL"
+        },
+        {
+          "name": "Permanent Eyeliner - Upper & Lower",
+          "nameFr": "Ligneur permanent - Haut et bas",
+          "kind": "service",
+          "priceCents": 25000,
+          "durationMin": 120,
+          "externalId": "E6CZZV6COCX67M6GL6URTWHV"
+        },
+        {
+          "name": "Permanent Eyeliner - Upper",
+          "nameFr": "Ligneur permanent - Haut",
+          "kind": "service",
+          "priceCents": 17000,
+          "durationMin": 60,
+          "externalId": "X5XJHCSFDZISGZZQPSAERPWM"
+        },
+        {
+          "name": "Permanent Full Lip",
+          "nameFr": "Lèvres complètes permanentes",
+          "kind": "service",
+          "priceCents": 45000,
+          "durationMin": 150,
+          "externalId": "YAVBZZGWPHL2TQBJM2YNNOCC"
+        },
+        {
+          "name": "Permanent Lip Liner",
+          "nameFr": "Contour des lèvres permanent",
+          "kind": "service",
+          "priceCents": 25000,
+          "durationMin": 60,
+          "externalId": "BOHOUICOXZE2EULN6RHOGGXY"
+        }
+      ]
+    },
+    {
+      "name": "Piercing",
+      "nameFr": "Perçage",
       "color": "#5b6b7a",
       "items": [
         {
-          "name": "Ear piercing",
+          "name": "Ear Piercing",
           "nameFr": "Perçage d’oreilles",
           "kind": "service",
-          "priceCents": null,
-          "durationMin": 15
-        }
-      ]
-    },
-    {
-      "name": "Products",
-      "nameFr": "Produits",
-      "color": "#4a5d7e",
-      "items": [
-        {
-          "name": "Nail polish",
-          "nameFr": "Vernis à ongles",
-          "kind": "product",
-          "priceCents": null
-        },
-        {
-          "name": "Cuticle oil",
-          "nameFr": "Huile à cuticules",
-          "kind": "product",
-          "priceCents": null
-        },
-        {
-          "name": "Hand cream",
-          "nameFr": "Crème pour les mains",
-          "kind": "product",
-          "priceCents": null
-        },
-        {
-          "name": "Nail file",
-          "nameFr": "Lime à ongles",
-          "kind": "product",
-          "priceCents": null
+          "priceCents": 5500,
+          "durationMin": 15,
+          "externalId": "3NQJJ7PFEDOTUYQWPQG2UNS6"
         }
       ]
     }

@@ -122,3 +122,5 @@
   .modal.l:has(.register-checkout){height:100%}
   .register-cash .keys button{min-height:3.5rem}.register-center .keys button{min-height:3rem}.register-center .keypad{gap:.5rem}.register-center{gap:.625rem}
 }
+
+.register-extra-price{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:.375rem}.register-extra-price .btn{padding-inline:.25rem}.register-extra-price .btn[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink)}

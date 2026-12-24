@@ -1,7 +1,7 @@
 {
   "name": "open-register",
   "productName": "Register",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A friendly, modular, offline-first cash register for salons and small shops.",
   "main": "out/main/index.js",

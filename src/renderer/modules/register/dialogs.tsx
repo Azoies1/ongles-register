@@ -13,11 +13,20 @@ import { addLine, change, hold, reg } from './state'
 type Close = { onClose: () => void }
 
 export function PriceDialog({ item, onDone, onClose }: Close & { item: Item; onDone: (cents: number) => void }): JSX.Element {
-  const [cents, setCents] = useState(0)
+  const from = item.priceCents ?? 0
+  const [cents, setCents] = useState(from), [typed, setTyped] = useState(false)
   const ok = (): void => { if (cents > 0) { onDone(cents); onClose() } }
+  // The first key replaces the starting price instead of adding a digit to it.
+  const type = (v: number): void => { setCents(typed || !from ? v : v < cents || v === cents * 100 ? 0 : v - cents * 10); setTyped(true) }
   return (
     <Modal title={nameOf(item)} onClose={onClose} size="s" footer={<Button big block kind="primary" disabled={!cents} onClick={ok}>{cents ? L(`Add at ${$(cents)}`, `Ajouter à ${$(cents)}`) : L('Type the price', 'Entrez le prix')}</Button>}>
-      <Keypad value={cents} onChange={setCents} onEnter={ok} />
+      {from > 0 && <>
+        <p className="muted center">{L(`Starts at ${$(from)}. Is there anything extra?`, `À partir de ${$(from)}. Y a-t-il un supplément?`)}</p>
+        <div className="register-extra-price">{[0, 500, 1000, 1500, 2000].map((x) => (
+          <Button key={x} aria-pressed={cents === from + x} onClick={() => { setCents(from + x); setTyped(false) }}>{x ? `+${x / 100}` : L('No extra', 'Sans')}</Button>
+        ))}</div>
+      </>}
+      <Keypad value={cents} onChange={type} onEnter={ok} />
     </Modal>
   )
 }

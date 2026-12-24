@@ -43,7 +43,8 @@ CREATE TRIGGER lines_no_delete BEFORE DELETE ON sale_lines BEGIN SELECT RAISE(AB
 CREATE TRIGGER lines_no_update BEFORE UPDATE ON sale_lines BEGIN SELECT RAISE(ABORT, 'sales are permanent'); END;
 CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'the log is permanent'); END;
 CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'the log is permanent'); END;
-`
+`,
+`ALTER TABLE items ADD COLUMN price_from INTEGER NOT NULL DEFAULT 0;`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number

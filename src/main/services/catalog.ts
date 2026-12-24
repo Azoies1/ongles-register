@@ -7,10 +7,10 @@ const bad = (en: string, fr: string): AppError => new AppError('INVALID', en, fr
 const gone = (): AppError => new AppError('NOT_FOUND', 'That item no longer exists. Refresh and try again.', 'Cet élément n’existe plus. Actualisez et réessayez.')
 
 interface CatRow { id: string; name: string; name_fr: string; color: string; sort: number; active: number }
-interface ItemRow { id: string; category_id: string | null; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; duration_min: number | null; tax_ids: string; sku: string | null; track_stock: number; stock_qty: number; low_stock_at: number | null; sort: number; active: number; external_id: string | null }
+interface ItemRow { id: string; category_id: string | null; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; price_from: number; duration_min: number | null; tax_ids: string; sku: string | null; track_stock: number; stock_qty: number; low_stock_at: number | null; sort: number; active: number; external_id: string | null }
 const toCategory = (r: CatRow): Category => ({ id: r.id, name: r.name, nameFr: r.name_fr, color: r.color, sort: r.sort, active: !!r.active })
 const toItem = (r: ItemRow): Item => ({
-  id: r.id, categoryId: r.category_id, kind: r.kind, name: r.name, nameFr: r.name_fr, priceCents: r.price_cents, durationMin: r.duration_min,
+  id: r.id, categoryId: r.category_id, kind: r.kind, name: r.name, nameFr: r.name_fr, priceCents: r.price_cents, priceFrom: !!r.price_from, durationMin: r.duration_min,
   taxIds: JSON.parse(r.tax_ids), sku: r.sku, trackStock: !!r.track_stock, stockQty: r.stock_qty, lowStockAt: r.low_stock_at, sort: r.sort, active: !!r.active, externalId: r.external_id
 })
 const catRow = (ctx: Ctx, id: string): CatRow | undefined => ctx.db.prepare('SELECT * FROM categories WHERE id = ?').get(id) as CatRow | undefined
@@ -49,23 +49,24 @@ function saveItem(ctx: Ctx, input: In<'catalog.saveItem'>): Item {
   const item: Item = {
     id: o?.id ?? ctx.id(), name: cleanName(input.name), kind: input.kind ?? o?.kind,
     categoryId: pick(input.categoryId, o?.categoryId ?? null), nameFr: pick(input.nameFr, o?.nameFr ?? '').trim(),
-    priceCents: pick(input.priceCents, o ? o.priceCents : null), durationMin: pick(input.durationMin, o ? o.durationMin : null),
+    priceCents: pick(input.priceCents, o ? o.priceCents : null), priceFrom: pick(input.priceFrom, o?.priceFrom ?? false), durationMin: pick(input.durationMin, o ? o.durationMin : null),
     taxIds: pick(input.taxIds, o?.taxIds ?? ctx.settings().taxes.map((t) => t.id)), sku: pick(input.sku, o?.sku ?? null) || null,
     trackStock: pick(input.trackStock, o?.trackStock ?? false), stockQty: pick(input.stockQty, o?.stockQty ?? 0), lowStockAt: pick(input.lowStockAt, o?.lowStockAt ?? null),
     sort: pick(input.sort, o?.sort ?? nextSort(ctx, 'items')), active: pick(input.active, o?.active ?? true), externalId: pick(input.externalId, o?.externalId ?? null)
   }
   if (item.kind !== 'service' && item.kind !== 'product') throw bad('Choose service or product.', 'Choisissez service ou produit.')
   if (item.categoryId && !catRow(ctx, item.categoryId)) throw bad('Choose a category from the list.', 'Choisissez une catégorie dans la liste.')
+  if (item.priceCents === null) item.priceFrom = false
   whole(item.priceCents, 'The price must be zero or more.', 'Le prix doit être de zéro ou plus.')
   whole(item.durationMin, 'The duration must be a whole number of minutes.', 'La durée doit être un nombre entier de minutes.')
   whole(item.lowStockAt, 'The low stock warning must be a whole number.', 'L’alerte de stock bas doit être un nombre entier.')
   if (!Number.isInteger(item.stockQty)) throw bad('The stock must be a whole number.', 'Le stock doit être un nombre entier.')
   if (!Array.isArray(item.taxIds) || item.taxIds.some((t) => typeof t !== 'string')) throw bad('Please check the taxes.', 'Vérifiez les taxes.')
-  ctx.db.prepare(`INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,duration_min,tax_ids,sku,track_stock,stock_qty,low_stock_at,sort,active,external_id)
-    VALUES (@id,@categoryId,@kind,@name,@nameFr,@priceCents,@durationMin,@taxIds,@sku,@trackStock,@stockQty,@lowStockAt,@sort,@active,@externalId)
-    ON CONFLICT(id) DO UPDATE SET category_id=@categoryId, kind=@kind, name=@name, name_fr=@nameFr, price_cents=@priceCents, duration_min=@durationMin, tax_ids=@taxIds, sku=@sku,
+  ctx.db.prepare(`INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,duration_min,tax_ids,sku,track_stock,stock_qty,low_stock_at,sort,active,external_id)
+    VALUES (@id,@categoryId,@kind,@name,@nameFr,@priceCents,@priceFrom,@durationMin,@taxIds,@sku,@trackStock,@stockQty,@lowStockAt,@sort,@active,@externalId)
+    ON CONFLICT(id) DO UPDATE SET category_id=@categoryId, kind=@kind, name=@name, name_fr=@nameFr, price_cents=@priceCents, price_from=@priceFrom, duration_min=@durationMin, tax_ids=@taxIds, sku=@sku,
     track_stock=@trackStock, stock_qty=@stockQty, low_stock_at=@lowStockAt, sort=@sort, active=@active, external_id=@externalId`)
-    .run({ ...item, taxIds: JSON.stringify(item.taxIds), trackStock: item.trackStock ? 1 : 0, active: item.active ? 1 : 0 })
+    .run({ ...item, priceFrom: item.priceFrom ? 1 : 0, taxIds: JSON.stringify(item.taxIds), trackStock: item.trackStock ? 1 : 0, active: item.active ? 1 : 0 })
   const delta = item.stockQty - (o?.stockQty ?? 0)
   if (delta) move(ctx, item.id, delta, o ? 'Correction' : 'Opening stock')
   ctx.audit(old ? 'catalog.item.update' : 'catalog.item.add', item.name + (o && o.priceCents !== item.priceCents ? ` (price ${o.priceCents} → ${item.priceCents})` : ''))
@@ -99,7 +100,7 @@ export function parseCsv(text: string): string[][] {
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('fr')
 const HEADERS: Record<string, string> = {
   category: 'category', categorie: 'category', name: 'name', nom: 'name', name_fr: 'nameFr', 'name fr': 'nameFr', nom_fr: 'nameFr', 'nom fr': 'nameFr',
-  price: 'price', prix: 'price', duration: 'duration', duree: 'duration', kind: 'kind', type: 'kind'
+  price: 'price', prix: 'price', duration: 'duration', duree: 'duration', kind: 'kind', type: 'kind', external_id: 'externalId'
 }
 const KINDS: Record<string, ItemKind> = { service: 'service', product: 'product', produit: 'product' }
 
@@ -116,9 +117,10 @@ function importCsv(ctx: Ctx, csv: string): { added: number; updated: number; err
     const fail = (en: string, frText: string): void => { errors.push(fr ? `Ligne ${n + 2} : ${frText}` : `Line ${n + 2}: ${en}`) }
     const name = get('name')
     if (!name) return fail('the name is missing.', 'le nom manque.')
-    let price: number | null | undefined
+    let price: number | null | undefined, priceFrom: boolean | undefined
     if (cols.includes('price')) {
-      price = get('price') ? parseMoney(get('price')) : null
+      priceFrom = get('price').endsWith('+') // "55+" = from $55
+      price = get('price') ? parseMoney(get('price').replace(/\s*\+$/, '')) : null
       if (get('price') && (price === null || price < 0)) return fail(`"${get('price')}" is not a price (example: 45.00).`, `« ${get('price')} » n’est pas un prix (exemple : 45,00).`)
     }
     let duration: number | undefined
@@ -140,7 +142,7 @@ function importCsv(ctx: Ctx, csv: string): { added: number; updated: number; err
         }
         const same = (ctx.db.prepare('SELECT * FROM items ORDER BY active DESC').all() as ItemRow[]).filter((i) => i.name.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr'))
         const old = same.find((i) => i.category_id === categoryId) ?? same[0]
-        saveItem(ctx, { id: old?.id, name, kind: kind ?? old?.kind ?? 'service', categoryId, nameFr: get('nameFr') || undefined, priceCents: price, durationMin: duration, active: true })
+        saveItem(ctx, { id: old?.id, name, kind: kind ?? old?.kind ?? 'service', categoryId, nameFr: get('nameFr') || undefined, priceCents: price, priceFrom, durationMin: duration, externalId: get('externalId') || undefined, active: true })
         if (old) updated++; else added++
       })()
     } catch (e) {

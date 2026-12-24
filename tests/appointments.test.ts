@@ -101,3 +101,20 @@ describe('appointments', () => {
     expect((await s['integrations.test']({ kind: 'appointments' })).message).toContain('token')
   })
 })
+
+it('uses the booking id to tell two services with the same name apart', async () => {
+  const { appointmentsService } = await import('../src/main/services/appointments')
+  const { authService } = await import('../src/main/services/auth')
+  const { createContext } = await import('../src/main/context')
+  const { openDb } = await import('../src/main/db')
+  const { testPlatform } = await import('./helpers')
+  const { provinces } = await import('../src/shared/defaults')
+  const ctx = createContext(openDb(':memory:'), testPlatform())
+  authService(ctx)['setup.complete']({ profileId: 'amy-ongles-spa', ownerName: 'A', ownerPin: '1234', importCatalog: true, settings: { taxes: provinces[0].taxes } })
+  const service = (externalId: string, name: string) => ({ externalId, name, priceCents: null, staffExternalId: null, staffName: '', durationMin: 60 })
+  const appt = { id: 'square:1', provider: 'square', startAt: ctx.now(), durationMin: 60, status: 'booked', customerExternalId: null, customerName: 'X', customerPhone: '', note: '', ticketId: null, saleId: null,
+    services: [service('RTTNX4VYBN7XT45UAP4Z27PL', 'Eyebrows'), service('CPP4FDLLVPDFGDJSC7ENRXYC', 'Eyebrows'), service('SSNH4EYQ5EGNVMW5JPWIPYBG', 'Acrylic Full Set & Shellac')] }
+  ctx.db.prepare('INSERT INTO appointments (id, start_at, json) VALUES (?,?,?)').run(appt.id, appt.startAt, JSON.stringify(appt))
+  const t = await appointmentsService(ctx)['appointments.toTicket']({ id: 'square:1' })
+  expect(t.lines.map((l) => [l.name, l.unitCents, l.note])).toEqual([['Permanent Eyebrows', 40000, ''], ['Eyebrows', 2000, ''], ['Acrylic Full Set', 5500, 'Check price']])
+})

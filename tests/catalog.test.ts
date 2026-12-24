@@ -48,3 +48,26 @@ describe('catalog', () => {
     expect(() => c['catalog.importCsv']({ csv: 'nothing,here\n' })).toThrow(/column titles/)
   })
 })
+
+describe('starting prices', () => {
+  it('reads "55+" as from $55, and forgets it when the price is removed', async () => {
+    const { catalogService } = await import('../src/main/services/catalog')
+    const { testCtx } = await import('./helpers')
+    const s = catalogService(testCtx())
+    expect(s['catalog.importCsv']({ csv: 'name,price\nGel X,65+\nChin,10' }).errors).toEqual([])
+    const by = (n: string) => s['catalog.list']({}).items.find((i) => i.name === n)!
+    expect(by('Gel X')).toMatchObject({ priceCents: 6500, priceFrom: true })
+    expect(by('Chin')).toMatchObject({ priceCents: 1000, priceFrom: false })
+    expect(s['catalog.saveItem']({ id: by('Gel X').id, name: 'Gel X', kind: 'service', priceCents: null }).priceFrom).toBe(false)
+  })
+})
+
+it('upgrades data made by the first version', async () => {
+  const { default: Database } = await import('better-sqlite3')
+  const { migrate, migrations } = await import('../src/main/db/schema')
+  const db = new Database(':memory:')
+  db.exec(migrations[0]); db.pragma('user_version = 1')
+  db.prepare("INSERT INTO items (id, kind, name, price_cents) VALUES ('a', 'service', 'Old', 2500)").run()
+  migrate(db)
+  expect(db.prepare('SELECT price_cents, price_from FROM items').get()).toEqual({ price_cents: 2500, price_from: 0 })
+})

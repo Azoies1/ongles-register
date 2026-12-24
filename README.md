@@ -15,6 +15,8 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 - **People**: customers with notes and history; a PIN for each team member; a manager's PIN for refunds and large discounts.
 - **English and French**, light and dark, three text sizes, and a practice mode to train in.
 
+- **Starting prices** like "55+": the register asks if there is anything extra.
+
 ## When the internet is down
 
 | | Offline |

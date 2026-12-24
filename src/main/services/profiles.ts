@@ -13,7 +13,8 @@ const str = (v: unknown): boolean => typeof v === 'string' && v.length > 0
 const validItem = (i: unknown): boolean =>
   isObj(i) && str(i.name) && typeof i.nameFr === 'string' && (i.kind === 'service' || i.kind === 'product')
   && (i.priceCents === null || (Number.isInteger(i.priceCents) && (i.priceCents as number) >= 0))
-  && (i.durationMin === undefined || Number.isInteger(i.durationMin))
+  && (i.durationMin === undefined || Number.isInteger(i.durationMin)) && (i.priceFrom === undefined || typeof i.priceFrom === 'boolean')
+  && (i.externalId === undefined || str(i.externalId))
 const validProfile = (p: unknown): p is Profile =>
   isObj(p) && str(p.id) && str(p.label) && typeof p.description === 'string' && isObj(p.settings) && Array.isArray(p.categories)
   && p.categories.every((c) => isObj(c) && str(c.name) && typeof c.nameFr === 'string' && str(c.color) && Array.isArray(c.items) && c.items.every(validItem))

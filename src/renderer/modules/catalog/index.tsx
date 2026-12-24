@@ -29,7 +29,7 @@ export function PriceBox({ item, onSaved }: { item: Item; onSaved: () => void })
     if (next) next.focus(); else e.currentTarget.blur()
   }
   return <span className={item.priceCents === null ? 'catalog-price ask' : 'catalog-price'} onBlur={(e) => void blur(e)}>
-    <MoneyInput value={item.priceCents} onChange={() => {}} onKeyDown={key} aria-label={L(`Price of ${item.name}`, `Prix de ${nameOf(item)}`)} placeholder={L('Ask', 'Demander')} />
+    <MoneyInput value={item.priceCents} onChange={() => {}} onKeyDown={key} aria-label={L(`Price of ${item.name}`, `Prix de ${nameOf(item)}`)} placeholder={L('Ask', 'Demander')} />{item.priceFrom && <b title={L('Starting price', 'Prix de départ')}>+</b>}
   </span>
 }
 

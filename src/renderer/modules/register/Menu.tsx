@@ -24,7 +24,7 @@ const Grid = memo(function Grid({ items, colors, onPick, lang }: { items: Item[]
         <button type="button" key={i.id} className="register-tile" onClick={() => onPick(i)}>
           <span className="register-tile-name">{nameOf(i)}</span>
           <span className="register-tile-foot">
-            {i.priceCents === null ? <span className="register-tile-ask">{L('Set price', 'Prix à entrer')}</span> : <b className="num">{$(i.priceCents)}</b>}
+            {i.priceCents === null ? <span className="register-tile-ask">{L('Set price', 'Prix à entrer')}</span> : <b className="num">{$(i.priceCents)}{i.priceFrom && '+'}</b>}
             <Swatch color={colors.get(i.categoryId ?? NONE) ?? '#8a909c'} />
           </span>
           {i.trackStock && i.stockQty <= 0 && <span className="register-tile-stock">{L('Out of stock', 'En rupture')}</span>}

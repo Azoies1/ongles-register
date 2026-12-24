@@ -203,8 +203,8 @@ export function authService(ctx: Ctx) {
           profile.categories.forEach((c, ci) => {
             const categoryId = ctx.id()
             ctx.db.prepare('INSERT INTO categories (id,name,name_fr,color,sort) VALUES (?,?,?,?,?)').run(categoryId, c.name, c.nameFr, c.color, ci)
-            c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,duration_min,tax_ids,sort) VALUES (?,?,?,?,?,?,?,?,?)')
-              .run(ctx.id(), categoryId, i.kind, i.name, i.nameFr, i.priceCents, i.durationMin ?? null, taxIds, ii))
+            c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,duration_min,tax_ids,sort,external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+              .run(ctx.id(), categoryId, i.kind, i.name, i.nameFr, i.priceCents, i.priceFrom ? 1 : 0, i.durationMin ?? null, taxIds, ii, i.externalId ?? null))
           })
         }
         ctx.audit('setup.complete', profile.id)

@@ -108,8 +108,8 @@ describe('setup and practice', () => {
     expect(s.receipt.lang).toBe('both')
     expect(ctx.session?.role).toBe('owner')
     const items = ctx.db.prepare('SELECT price_cents p, tax_ids t FROM items').all() as { p: number | null; t: string }[]
-    expect(items.length).toBeGreaterThan(20)
-    expect(items.every((i) => i.p === null && i.t === '["gst"]')).toBe(true)
+    expect(items.length).toBe(52)
+    expect(items.every((i) => i.p! > 0 && i.t === '["gst"]')).toBe(true)
     expect(() => a['setup.complete'](setup)).toThrow(/already done/)
   })
   it('changes nothing when setup input is bad', () => {
