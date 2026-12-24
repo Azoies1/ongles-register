@@ -6,12 +6,12 @@ import { loadProfiles } from '../src/main/services/profiles'
 import { priceTicket } from '../src/shared/pricing'
 
 describe('profiles', () => {
-  it('ships the blank store and Amy Ongles Spa with no invented data', () => {
+  it('ships the blank store and Amy Ongles Spa with only what its website says', () => {
     const [blank, amy] = loadProfiles()
     expect(blank.id).toBe('default')
     expect(amy.id).toBe('amy-ongles-spa')
-    expect(amy.settings.store).toEqual({ name: 'Amy Ongles Spa', website: 'amyonglesspa.com' })
-    expect(amy.province).toBeUndefined()
+    expect(amy.settings.store).toMatchObject({ name: 'Amy Ongles Spa', phone: '(514) 630-5999' })
+    expect(amy.province).toBe('QC')
     const items = amy.categories.flatMap((c) => c.items)
     expect(items.every((i) => i.priceCents === null && i.name && i.nameFr)).toBe(true)
     expect(priceTicket({ lines: [], discount: null }, []).totalCents).toBe(0)

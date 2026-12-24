@@ -5,14 +5,16 @@
   "settings": {
     "store": {
       "name": "Amy Ongles Spa",
-      "website": "amyonglesspa.com"
+      "website": "www.amyonglesspa.com",
+      "address": "3168 Rue Jean-Yves, Kirkland, QC H9J 2R6",
+      "phone": "(514) 630-5999"
     },
     "language": "en",
     "receipt": {
       "lang": "both"
     },
     "terminal": {
-      "provider": "helcim"
+      "provider": "manual"
     },
     "appointments": {
       "provider": "square"
@@ -248,6 +250,55 @@
       ]
     },
     {
+      "name": "Waxing",
+      "nameFr": "Épilation",
+      "color": "#8a5a2b",
+      "items": [
+        {
+          "name": "Eyebrow wax",
+          "nameFr": "Épilation des sourcils",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        },
+        {
+          "name": "Upper lip wax",
+          "nameFr": "Épilation de la lèvre supérieure",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 10
+        },
+        {
+          "name": "Half leg wax",
+          "nameFr": "Épilation demi-jambes",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 30
+        },
+        {
+          "name": "Full leg wax",
+          "nameFr": "Épilation jambes complètes",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        }
+      ]
+    },
+    {
+      "name": "Ear piercing",
+      "nameFr": "Perçage d’oreilles",
+      "color": "#5b6b7a",
+      "items": [
+        {
+          "name": "Ear piercing",
+          "nameFr": "Perçage d’oreilles",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        }
+      ]
+    },
+    {
       "name": "Products",
       "nameFr": "Produits",
       "color": "#4a5d7e",
@@ -278,5 +329,6 @@
         }
       ]
     }
-  ]
+  ],
+  "province": "QC"
 }

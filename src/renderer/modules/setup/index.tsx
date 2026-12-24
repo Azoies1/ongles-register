@@ -31,6 +31,7 @@ export function Setup(): JSX.Element {
     setProfileId(p.id)
     const s = p.settings.store ?? {}
     setStore({ name: s.name ?? '', address: s.address ?? '', phone: s.phone ?? '', website: s.website ?? '' })
+    setProvince(p.province ?? '')
     const colour = p.settings.appearance?.accent ?? '#0f6b5c'
     setAccent(colour); paint(colour)
   }
