@@ -10,15 +10,17 @@
 .register-addons{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem;flex:none;max-height:7rem;overflow:auto;margin:-.25rem;padding:.25rem}.register-addons>span{font-weight:650;color:var(--muted);margin-right:.375rem}
 .register-addons button{display:flex;align-items:baseline;gap:.375rem;min-height:2.75rem;padding:.6rem .75rem;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel);font-weight:600}.register-addons button small{font-size:.9375rem;font-weight:500;color:var(--muted)}.register-addons button:hover{border-color:var(--accent)}.register-addons button:active{background:var(--accent-bg)}
 .register-scroll{flex:1;min-height:0;overflow:auto;margin:-.25rem;padding:.25rem}
-.register-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.75rem;align-content:start}
-.register-tile{display:flex;flex-direction:column;justify-content:space-between;gap:.5rem;min-height:6rem;padding:.875rem;border:1px solid var(--line-strong);border-radius:.875rem;background:var(--panel);text-align:left}
-.register-tile:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}.register-tile:active{background:var(--accent-bg);border-color:var(--accent)}
+.register-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14.5rem,1fr));gap:.75rem;align-content:start}
+.register-tile,.register-card{display:flex;flex-direction:column;justify-content:space-between;gap:.625rem;min-height:7.5rem;padding:.875rem;border:1px solid var(--line-strong);border-radius:.875rem;background:var(--panel);text-align:left}
+.register-card{padding:.875rem .5rem .5rem;border-color:var(--line)}.register-card>.register-tile-name{padding-inline:.375rem}
+.register-card>div{display:flex;flex-wrap:wrap;gap:.375rem}
+.register-card button{flex:1 1 4.25rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;min-height:3.75rem;padding:.375rem .25rem;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel);text-align:center;line-height:1.2}.register-card button span{font-weight:550}
+.register-tile:hover,.register-card button:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 5%,var(--panel))}.register-tile:active,.register-card button:active{background:var(--accent-bg);border-color:var(--accent)}
 .register-tile-name{font-size:1.0625rem;font-weight:650;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.register-tile-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:.5rem}
-.register-tile-foot b{font-size:1.125rem}.register-tile-ask{font-size:.9375rem;color:var(--muted)}
+.register-tile b,.register-card b{font-size:1.125rem}.register-tile .register-ask,.register-card .register-ask{font-size:.9375rem;font-weight:400;color:var(--muted)}
 .register-tile-stock{font-size:.8125rem;color:var(--warn)}
-.register.large .register-grid{grid-template-columns:repeat(auto-fill,minmax(13.5rem,1fr))}
-.register.large .register-tile{min-height:7rem}.register.large .register-tile-name{font-size:1.25rem}
+.register.large .register-grid{grid-template-columns:repeat(auto-fill,minmax(17rem,1fr))}
+.register.large .register-tile{min-height:8.5rem}.register.large .register-tile-name{font-size:1.25rem}
 .register-extras{display:flex;flex-wrap:wrap;gap:.25rem;margin:-.25rem 0 -.25rem -.75rem}.register-extras .btn{color:var(--muted)}.register-extras .btn:hover{color:var(--ink)}
 
 .register-whorow{display:flex;align-items:center;gap:.75rem;flex:none;padding:.375rem .75rem;border:1px solid var(--warn);border-radius:var(--r);background:var(--warn-bg)}

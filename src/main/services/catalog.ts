@@ -1,5 +1,5 @@
 import type { Handlers, In } from '@shared/api'
-import type { Category, Item, ItemKind } from '@shared/types'
+import type { Category, Item, ItemCard, ItemKind } from '@shared/types'
 import { parseMoney } from '@shared/format'
 import { taxesFor } from '@shared/regions'
 import { AppError, type Ctx } from '../context'
@@ -8,10 +8,10 @@ const bad = (en: string, fr: string): AppError => new AppError('INVALID', en, fr
 const gone = (): AppError => new AppError('NOT_FOUND', 'That item no longer exists. Refresh and try again.', 'Cet élément n’existe plus. Actualisez et réessayez.')
 
 interface CatRow { id: string; name: string; name_fr: string; color: string; sort: number; active: number }
-interface ItemRow { id: string; category_id: string | null; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; price_from: number; addon: number; addon_with: string; duration_min: number | null; tax_ids: string; sku: string | null; track_stock: number; stock_qty: number; low_stock_at: number | null; sort: number; active: number; external_id: string | null }
+interface ItemRow { id: string; category_id: string | null; kind: ItemKind; name: string; name_fr: string; price_cents: number | null; price_from: number; addon: number; addon_with: string; card: string | null; duration_min: number | null; tax_ids: string; sku: string | null; track_stock: number; stock_qty: number; low_stock_at: number | null; sort: number; active: number; external_id: string | null }
 const toCategory = (r: CatRow): Category => ({ id: r.id, name: r.name, nameFr: r.name_fr, color: r.color, sort: r.sort, active: !!r.active })
 const toItem = (r: ItemRow): Item => ({
-  id: r.id, categoryId: r.category_id, kind: r.kind, name: r.name, nameFr: r.name_fr, priceCents: r.price_cents, priceFrom: !!r.price_from, addon: !!r.addon, addonWith: JSON.parse(r.addon_with), durationMin: r.duration_min,
+  id: r.id, categoryId: r.category_id, kind: r.kind, name: r.name, nameFr: r.name_fr, priceCents: r.price_cents, priceFrom: !!r.price_from, addon: !!r.addon, addonWith: JSON.parse(r.addon_with), card: r.card ? JSON.parse(r.card) : null, durationMin: r.duration_min,
   taxIds: JSON.parse(r.tax_ids), sku: r.sku, trackStock: !!r.track_stock, stockQty: r.stock_qty, lowStockAt: r.low_stock_at, sort: r.sort, active: !!r.active, externalId: r.external_id
 })
 const catRow = (ctx: Ctx, id: string): CatRow | undefined => ctx.db.prepare('SELECT * FROM categories WHERE id = ?').get(id) as CatRow | undefined
@@ -22,6 +22,14 @@ const cleanName = (n: unknown): string => {
   const s = String(n ?? '').trim()
   if (!s) throw bad('Please enter a name.', 'Veuillez entrer un nom.')
   return s
+}
+/** null when both names are empty; a card needs a name and a choice */
+function cleanCard(c: ItemCard | null): ItemCard | null {
+  if (!c) return null
+  const [name, nameFr, option, optionFr] = [c.name, c.nameFr, c.option, c.optionFr].map((x) => String(x ?? '').trim())
+  if (!name && !nameFr && !option && !optionFr) return null
+  if (!(name || nameFr) || !(option || optionFr)) throw bad('A shared card needs a card name and a choice.', 'Une carte partagée a besoin d’un nom et d’un choix.')
+  return { name: name || nameFr, nameFr, option: option || optionFr, optionFr }
 }
 const whole = (n: number | null, en: string, fr: string): void => { if (n !== null && (!Number.isInteger(n) || n < 0)) throw bad(en, fr) }
 
@@ -50,7 +58,7 @@ function saveItem(ctx: Ctx, input: In<'catalog.saveItem'>): Item {
   const item: Item = {
     id: o?.id ?? ctx.id(), name: cleanName(input.name), kind: input.kind ?? o?.kind,
     categoryId: pick(input.categoryId, o?.categoryId ?? null), nameFr: pick(input.nameFr, o?.nameFr ?? '').trim(),
-    priceCents: pick(input.priceCents, o ? o.priceCents : null), priceFrom: pick(input.priceFrom, o?.priceFrom ?? false), addon: pick(input.addon, o?.addon ?? false), addonWith: pick(input.addonWith, o?.addonWith ?? []), durationMin: pick(input.durationMin, o ? o.durationMin : null),
+    priceCents: pick(input.priceCents, o ? o.priceCents : null), priceFrom: pick(input.priceFrom, o?.priceFrom ?? false), addon: pick(input.addon, o?.addon ?? false), addonWith: pick(input.addonWith, o?.addonWith ?? []), card: cleanCard(pick(input.card, o?.card ?? null)), durationMin: pick(input.durationMin, o ? o.durationMin : null),
     taxIds: pick(input.taxIds, o?.taxIds ?? taxesFor(ctx.settings().taxes, input.kind ?? 'service')), sku: pick(input.sku, o?.sku ?? null) || null,
     trackStock: pick(input.trackStock, o?.trackStock ?? false), stockQty: pick(input.stockQty, o?.stockQty ?? 0), lowStockAt: pick(input.lowStockAt, o?.lowStockAt ?? null),
     sort: pick(input.sort, o?.sort ?? nextSort(ctx, 'items')), active: pick(input.active, o?.active ?? true), externalId: pick(input.externalId, o?.externalId ?? null)
@@ -64,11 +72,11 @@ function saveItem(ctx: Ctx, input: In<'catalog.saveItem'>): Item {
   if (!Number.isInteger(item.stockQty)) throw bad('The stock must be a whole number.', 'Le stock doit être un nombre entier.')
   if (!Array.isArray(item.taxIds) || item.taxIds.some((t) => typeof t !== 'string')) throw bad('Please check the taxes.', 'Vérifiez les taxes.')
   if (!Array.isArray(item.addonWith) || item.addonWith.some((c) => typeof c !== 'string' || !catRow(ctx, c))) throw bad('Choose categories from the list.', 'Choisissez des catégories dans la liste.')
-  ctx.db.prepare(`INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,addon,addon_with,duration_min,tax_ids,sku,track_stock,stock_qty,low_stock_at,sort,active,external_id)
-    VALUES (@id,@categoryId,@kind,@name,@nameFr,@priceCents,@priceFrom,@addon,@addonWith,@durationMin,@taxIds,@sku,@trackStock,@stockQty,@lowStockAt,@sort,@active,@externalId)
-    ON CONFLICT(id) DO UPDATE SET category_id=@categoryId, kind=@kind, name=@name, name_fr=@nameFr, price_cents=@priceCents, price_from=@priceFrom, addon=@addon, addon_with=@addonWith, duration_min=@durationMin, tax_ids=@taxIds, sku=@sku,
+  ctx.db.prepare(`INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,addon,addon_with,card,duration_min,tax_ids,sku,track_stock,stock_qty,low_stock_at,sort,active,external_id)
+    VALUES (@id,@categoryId,@kind,@name,@nameFr,@priceCents,@priceFrom,@addon,@addonWith,@card,@durationMin,@taxIds,@sku,@trackStock,@stockQty,@lowStockAt,@sort,@active,@externalId)
+    ON CONFLICT(id) DO UPDATE SET category_id=@categoryId, kind=@kind, name=@name, name_fr=@nameFr, price_cents=@priceCents, price_from=@priceFrom, addon=@addon, addon_with=@addonWith, card=@card, duration_min=@durationMin, tax_ids=@taxIds, sku=@sku,
     track_stock=@trackStock, stock_qty=@stockQty, low_stock_at=@lowStockAt, sort=@sort, active=@active, external_id=@externalId`)
-    .run({ ...item, priceFrom: item.priceFrom ? 1 : 0, addon: item.addon ? 1 : 0, addonWith: JSON.stringify(item.addonWith), taxIds: JSON.stringify(item.taxIds), trackStock: item.trackStock ? 1 : 0, active: item.active ? 1 : 0 })
+    .run({ ...item, priceFrom: item.priceFrom ? 1 : 0, addon: item.addon ? 1 : 0, addonWith: JSON.stringify(item.addonWith), card: item.card && JSON.stringify(item.card), taxIds: JSON.stringify(item.taxIds), trackStock: item.trackStock ? 1 : 0, active: item.active ? 1 : 0 })
   const delta = item.stockQty - (o?.stockQty ?? 0)
   if (delta) move(ctx, item.id, delta, o ? 'Correction' : 'Opening stock')
   ctx.audit(old ? 'catalog.item.update' : 'catalog.item.add', item.name + (o && o.priceCents !== item.priceCents ? ` (price ${o.priceCents} → ${item.priceCents})` : ''))
@@ -102,7 +110,8 @@ export function parseCsv(text: string): string[][] {
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').trim().toLocaleLowerCase('fr')
 const HEADERS: Record<string, string> = {
   category: 'category', categorie: 'category', name: 'name', nom: 'name', name_fr: 'nameFr', 'name fr': 'nameFr', nom_fr: 'nameFr', 'nom fr': 'nameFr',
-  price: 'price', prix: 'price', duration: 'duration', duree: 'duration', kind: 'kind', type: 'kind', external_id: 'externalId', addon: 'addon', supplement: 'addon'
+  price: 'price', prix: 'price', duration: 'duration', duree: 'duration', kind: 'kind', type: 'kind', external_id: 'externalId', addon: 'addon', supplement: 'addon',
+  card: 'card', carte: 'card', card_fr: 'cardFr', carte_fr: 'cardFr', option: 'option', choix: 'option', option_fr: 'optionFr', choix_fr: 'optionFr'
 }
 const KINDS: Record<string, ItemKind> = { service: 'service', product: 'product', produit: 'product' }
 
@@ -145,7 +154,7 @@ function importCsv(ctx: Ctx, csv: string): { added: number; updated: number; err
         const extra = get('addon'), yes = /^(yes|oui|1|true)$/i.test(extra), no = /^(no|non|0|false)?$/i.test(extra)
         const same = (ctx.db.prepare('SELECT * FROM items ORDER BY active DESC').all() as ItemRow[]).filter((i) => i.name.toLocaleLowerCase('fr') === name.toLocaleLowerCase('fr'))
         const old = same.find((i) => i.category_id === categoryId) ?? same[0]
-        saveItem(ctx, { id: old?.id, name, kind: kind ?? old?.kind ?? 'service', categoryId, nameFr: get('nameFr') || undefined, priceCents: price, priceFrom, durationMin: duration, externalId: get('externalId') || undefined, ...(cols.includes('addon') ? { addon: !no, addonWith: yes || no ? [] : extra.split('|').filter((x) => x.trim()).map((x) => category(x)) } : {}), active: true })
+        saveItem(ctx, { id: old?.id, name, kind: kind ?? old?.kind ?? 'service', categoryId, nameFr: get('nameFr') || undefined, priceCents: price, priceFrom, durationMin: duration, externalId: get('externalId') || undefined, ...(cols.includes('addon') ? { addon: !no, addonWith: yes || no ? [] : extra.split('|').filter((x) => x.trim()).map((x) => category(x)) } : {}), ...(cols.includes('card') ? { card: { name: get('card'), nameFr: get('cardFr'), option: get('option'), optionFr: get('optionFr') } } : {}), active: true })
         if (old) updated++; else added++
       })()
     } catch (e) {

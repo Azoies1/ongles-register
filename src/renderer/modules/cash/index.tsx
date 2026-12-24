@@ -193,4 +193,4 @@ function Screen(): JSX.Element {
     </Page>
   )
 }
-export default { id: 'cash', label: ['Cash drawer', 'Tiroir-caisse'], icon: Banknote, Screen } satisfies ScreenModule
+export default { id: 'cash', label: ['Cash', 'Tiroir'], icon: Banknote, Screen } satisfies ScreenModule

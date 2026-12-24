@@ -91,14 +91,26 @@
           "nameFr": "Pose complète en acrylique",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 75
+          "durationMin": 75,
+          "card": {
+            "name": "Acrylic",
+            "nameFr": "Acrylique",
+            "option": "Full set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Acrylic fill",
           "nameFr": "Remplissage acrylique",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 60
+          "durationMin": 60,
+          "card": {
+            "name": "Acrylic",
+            "nameFr": "Acrylique",
+            "option": "Fill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "Gel extensions",
@@ -126,14 +138,26 @@
           "nameFr": "Vernis gel - mains",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 30
+          "durationMin": 30,
+          "card": {
+            "name": "Gel polish",
+            "nameFr": "Vernis gel",
+            "option": "Hands",
+            "optionFr": "Mains"
+          }
         },
         {
           "name": "Gel polish - feet",
           "nameFr": "Vernis gel - pieds",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 30
+          "durationMin": 30,
+          "card": {
+            "name": "Gel polish",
+            "nameFr": "Vernis gel",
+            "option": "Feet",
+            "optionFr": "Pieds"
+          }
         },
         {
           "name": "Builder gel",
@@ -287,14 +311,26 @@
           "nameFr": "Épilation demi-jambes",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 30
+          "durationMin": 30,
+          "card": {
+            "name": "Leg wax",
+            "nameFr": "Épilation des jambes",
+            "option": "Half",
+            "optionFr": "Demi"
+          }
         },
         {
           "name": "Full leg wax",
           "nameFr": "Épilation jambes complètes",
           "kind": "service",
           "priceCents": null,
-          "durationMin": 45
+          "durationMin": 45,
+          "card": {
+            "name": "Leg wax",
+            "nameFr": "Épilation des jambes",
+            "option": "Full",
+            "optionFr": "Complètes"
+          }
         }
       ]
     },

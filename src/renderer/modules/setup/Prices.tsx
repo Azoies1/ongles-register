@@ -52,7 +52,7 @@ export function Prices({ list, onChange }: { list: ProfileCategory[]; onChange: 
           {cat.items.map((i, n) => {
             const name = nameOf(i)
             return <div className="setup-row" key={n}>
-              <Input autoFocus={n === added} aria-label={L('Name', 'Nom')} value={name} placeholder={L('Name', 'Nom')} onChange={(e) => setRow(n, rename(i, e.target.value))} />
+              <Input autoFocus={n === added} aria-label={L('Name', 'Nom')} value={name} placeholder={L('Name', 'Nom')} onChange={(e) => setRow(n, { ...rename(i, e.target.value), /* the short name would no longer fit */ card: undefined })} />
               <MoneyInput value={i.priceCents} aria-label={L(`Price of ${name}`, `Prix de ${name}`)} placeholder={L('Ask', 'Demander')} onChange={(priceCents) => setRow(n, { priceCents })} onKeyDown={(e) => next(e, n)} />
               <input type="checkbox" className="check" aria-label={L(`${name}: this is a starting price`, `${name} : c’est un prix de départ`)} checked={!!i.priceFrom} disabled={i.priceCents === null} onChange={(e) => setRow(n, { priceFrom: e.target.checked })} />
               <Button kind="quiet" icon={Trash2} aria-label={L(`Remove ${name}`, `Retirer ${name}`)} onClick={() => setCat({ ...cat, items: cat.items.length > 1 ? cat.items.filter((_, k) => k !== n) : [blank(kind)] })} />

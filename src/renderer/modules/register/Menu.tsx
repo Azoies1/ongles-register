@@ -4,24 +4,40 @@ import { ChevronDown, Gift, Plus, Search } from 'lucide-react'
 import type { Category, Item } from '@shared/types'
 import { Avatar, Button, Empty, SearchBox } from '@/ui/kit'
 import { app, go, useCan, useSettings } from '@/lib/app'
-import { $, L, nameOf } from '@/lib/i18n'
+import { L, nameOf, short } from '@/lib/i18n'
 import { reg, setLineStaff } from './state'
 
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 const NONE = 'none'
 
-const Grid = memo(function Grid({ items, onPick, lang }: { items: Item[]; onPick: (i: Item) => void; lang: string }) {
+const price = (i: Item): JSX.Element => i.priceCents === null ? <span className="register-ask">{L('Set price', 'Prix à entrer')}</span> : <b className="num">{short(i.priceCents)}{i.priceFrom && '+'}</b>
+const stock = (i: Item): JSX.Element | null => i.trackStock && i.stockQty <= 0 ? <span className="register-tile-stock">{L('Out of stock', 'En rupture')}</span> : null
+
+/** Services that share a card, in the place of the first one. A card left with a single service is an ordinary button. */
+function cards(items: Item[]): Item[][] {
+  const out = new Map<string, Item[]>()
+  for (const i of items) { const key = i.card ? `card ${fold(i.card.name)}` : i.id; out.set(key, [...(out.get(key) ?? []), i]) }
+  return [...out.values()]
+}
+
+const Grid = memo(function Grid({ items, grouped, onPick, lang }: { items: Item[]; grouped: boolean; onPick: (i: Item) => void; lang: string }) {
   return (
     <div className="register-grid" lang={lang}>
-      {items.map((i) => (
-        <button type="button" key={i.id} className="register-tile" onClick={() => onPick(i)}>
-          <span className="register-tile-name">{nameOf(i)}</span>
-          <span className="register-tile-foot">
-            {i.priceCents === null ? <span className="register-tile-ask">{L('Set price', 'Prix à entrer')}</span> : <b className="num">{$(i.priceCents)}{i.priceFrom && '+'}</b>}
-          </span>
-          {i.trackStock && i.stockQty <= 0 && <span className="register-tile-stock">{L('Out of stock', 'En rupture')}</span>}
-        </button>
-      ))}
+      {(grouped ? cards(items) : items.map((i) => [i])).map((list) => {
+        const [i] = list
+        if (list.length === 1) return (
+          <button type="button" key={i.id} className="register-tile" onClick={() => onPick(i)}>
+            <span className="register-tile-name">{nameOf(i)}</span>
+            {price(i)}{stock(i)}
+          </button>
+        )
+        return (
+          <div key={i.id} className="register-card" role="group" aria-labelledby={`card-${i.id}`}>
+            <span id={`card-${i.id}`} className="register-tile-name">{nameOf(i.card!)}</span>
+            <div>{list.map((o) => <button type="button" key={o.id} onClick={() => onPick(o)}><span>{L(o.card!.option, o.card!.optionFr || o.card!.option)}</span>{price(o)}{stock(o)}</button>)}</div>
+          </div>
+        )
+      })}
     </div>
   )
 })
@@ -123,7 +139,7 @@ export function Menu({ categories, items, loaded, onPick, onCustom, onGift }: { 
         </div>
       ) : <Tabs cats={cats} current={current} onSearch={find} />}
       <div className="register-scroll">
-        <Grid items={shown} onPick={choose} lang={settings.language} />
+        <Grid items={shown} grouped={!query.trim()} onPick={choose} lang={settings.language} />
         {loaded && !shown.length && (query
           ? <Empty title={L('Nothing found', 'Aucun résultat')}>{L('Check the spelling, or use “Other amount” below.', 'Vérifiez l’orthographe, ou utilisez « Autre montant » ci-dessous.')}</Empty>
           : <Empty title={L('No services or products yet', 'Aucun service ni produit')} action={manage && settings.modules.catalog ? <Button big kind="primary" onClick={() => go('catalog')}>{L('Add services', 'Ajouter des services')}</Button> : undefined}>{L('They will appear here as buttons.', 'Ils apparaîtront ici sous forme de boutons.')}</Empty>)}
@@ -132,7 +148,7 @@ export function Menu({ categories, items, loaded, onPick, onCustom, onGift }: { 
       {!searching && addons.length > 0 && (
         <div className="register-addons" role="group" aria-labelledby="register-addons">
           <span id="register-addons">{L('Add', 'Ajouter')}</span>
-          {addons.map((i) => <button type="button" key={i.id} onClick={() => onPick(i)}>{nameOf(i)}{i.priceCents !== null && <small className="num">{$(i.priceCents).replace(/[.,]00/, '')}{i.priceFrom && '+'}</small>}</button>)}
+          {addons.map((i) => <button type="button" key={i.id} onClick={() => onPick(i)}>{nameOf(i)}{i.priceCents !== null && <small className="num">{short(i.priceCents)}{i.priceFrom && '+'}</small>}</button>)}
         </div>
       )}
       <div className="register-extras">

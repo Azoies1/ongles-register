@@ -18,7 +18,7 @@
 
 **A mistake after paying** — **Receipts**, find it, **Refund**. A manager types their PIN.
 
-**Evening** — **Cash drawer → Close the day**. Count, type what you counted, press **Close the day**.
+**Evening** — **Cash → Close the day**. Count, type what you counted, press **Close the day**.
 
 ## If something goes wrong
 

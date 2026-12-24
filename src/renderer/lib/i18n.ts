@@ -10,6 +10,8 @@ export const L = (en: string, fr: string): string => (lang === 'fr' ? fr : en)
 export const nameOf = (x: { name: string; nameFr?: string }): string => (lang === 'fr' && x.nameFr ? x.nameFr : x.name)
 export const errText = (e: ApiError): string => (lang === 'fr' ? e.fr : e.en)
 export const $ = (cents: number): string => money(cents, lang)
+/** For buttons, where a glance matters: $25, but $25.50. Totals and receipts use $(). */
+export const short = (cents: number): string => $(cents).replace(/[.,]00(?!\d)/, '')
 const loc = (): string => (lang === 'fr' ? 'fr-CA' : 'en-CA')
 export const time = (iso: string): string => new Date(iso).toLocaleTimeString(loc(), { hour: 'numeric', minute: '2-digit' })
 export const date = (iso: string | Date, o: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }): string => new Date(iso).toLocaleDateString(loc(), o)

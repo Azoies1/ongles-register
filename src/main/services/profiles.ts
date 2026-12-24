@@ -16,6 +16,7 @@ const validItem = (i: unknown): boolean =>
   && (i.priceCents === null || (Number.isInteger(i.priceCents) && (i.priceCents as number) >= 0))
   && (i.durationMin === undefined || Number.isInteger(i.durationMin)) && (i.priceFrom === undefined || typeof i.priceFrom === 'boolean') && (i.addon === undefined || typeof i.addon === 'boolean')
   && (i.addonWith === undefined || (Array.isArray(i.addonWith) && i.addonWith.every(str)))
+  && (i.card === undefined || (isObj(i.card) && str(i.card.name) && str(i.card.option) && typeof i.card.nameFr === 'string' && typeof i.card.optionFr === 'string'))
   && (i.taxIds === undefined || (Array.isArray(i.taxIds) && i.taxIds.every(str)))
   && (i.externalId === undefined || str(i.externalId))
 export const validCategories = (list: unknown): list is ProfileCategory[] => Array.isArray(list)
@@ -46,7 +47,7 @@ export function toProfile(s: Settings, categories: Category[], items: Item[]): P
   const { setupDone: _done, backup: _backup, ...settings } = s
   const list = (cat: Category | null): ProfileCategory['items'] => items.filter((i) => i.active && i.categoryId === (cat?.id ?? null)).map((i) => ({
     name: i.name, nameFr: i.nameFr, kind: i.kind, priceCents: i.priceCents, ...(i.priceFrom ? { priceFrom: true } : {}), ...(i.addon ? { addon: true } : {}), ...(i.addon && i.addonWith.length ? { addonWith: categories.filter((c) => i.addonWith.includes(c.id)).map((c) => c.name) } : {}),
-    ...(i.durationMin === null ? {} : { durationMin: i.durationMin }), ...(i.externalId ? { externalId: i.externalId } : {}),
+    ...(i.card ? { card: i.card } : {}), ...(i.durationMin === null ? {} : { durationMin: i.durationMin }), ...(i.externalId ? { externalId: i.externalId } : {}),
     ...(i.taxIds.join() === taxesFor(s.taxes, i.kind).join() ? {} : { taxIds: i.taxIds })
   }))
   const loose = list(null)

@@ -81,3 +81,17 @@ it('imports add-ons with the categories they go with', async () => {
   expect(by('Chrome').addonWith.map((id) => categories.find((c) => c.id === id)?.name)).toEqual(['Hands', 'Feet'])
   expect([by('Brazilian').addon, by('Brazilian').addonWith, by('Manicure').addon]).toEqual([true, [], false])
 })
+
+it('puts services on a shared card, from a spreadsheet or by hand', async () => {
+  const { catalogService } = await import('../src/main/services/catalog')
+  const { testCtx } = await import('./helpers')
+  const s = catalogService(testCtx()), one = () => s['catalog.list']({}).items[0]
+  s['catalog.importCsv']({ csv: 'name,price,card,card_fr,option,option_fr\nColor Change - Hands,15,Color Change,Changement,Hands,Mains' })
+  const card = { name: 'Color Change', nameFr: 'Changement', option: 'Hands', optionFr: 'Mains' }
+  expect(one().card).toEqual(card)
+  s['catalog.importCsv']({ csv: 'name,price\nColor Change - Hands,16' }) // no such column: kept
+  expect(one()).toMatchObject({ priceCents: 1600, card })
+  expect(() => s['catalog.saveItem']({ id: one().id, name: one().name, kind: 'service', card: { ...card, option: '', optionFr: '' } })).toThrow(/card name and a choice/)
+  s['catalog.saveItem']({ id: one().id, name: one().name, kind: 'service', card: null })
+  expect(one().card).toBeNull()
+})

@@ -46,7 +46,8 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 
 `,
 `ALTER TABLE items ADD COLUMN price_from INTEGER NOT NULL DEFAULT 0;`,
 `ALTER TABLE items ADD COLUMN addon INTEGER NOT NULL DEFAULT 0;`,
-`ALTER TABLE items ADD COLUMN addon_with TEXT NOT NULL DEFAULT '[]';`
+`ALTER TABLE items ADD COLUMN addon_with TEXT NOT NULL DEFAULT '[]';`,
+`ALTER TABLE items ADD COLUMN card TEXT;`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number

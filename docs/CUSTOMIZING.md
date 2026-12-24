@@ -4,7 +4,7 @@ There are three places to change things. Use the first one that is enough.
 
 | You want to change | Where | Does an update touch it? |
 |---|---|---|
-| Prices, taxes, colours, features, receipt text, equipment | In the app, **Settings** and **Services & prices** | Never. It lives in the data folder. |
+| Prices, taxes, colours, features, receipt text, equipment | In the app, **Settings** and **Services** | Never. It lives in the data folder. |
 | The starting point for a new register or a second store | A **store file** (JSON) | Never. It lives in the data folder too. |
 | How the register itself works | The code | Yes, so keep your changes in your own fork (below). |
 
@@ -26,6 +26,7 @@ The app in **Applications** can be deleted and replaced at any time. This folder
 - **Make one:** Settings → Store → **Save the store file**. It holds settings, services and prices. It never holds sales, people, customers, PINs or API keys.
 - **Use one:** in the first-run steps, press **I have a store file**.
 - A store file with the same `id` as one that came with the app wins over it.
+- In a store file or a spreadsheet, services with the same `card` share one card on the register; `option` is the word on each button. Spreadsheet columns: `card`, `card_fr`, `option`, `option_fr`.
 - The format is `Profile` in `src/shared/types.ts`; see `profiles/` for examples. `province` takes any code in `src/shared/regions.ts`.
 
 ## Changing the code

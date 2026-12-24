@@ -16,7 +16,7 @@
 
 **Une erreur après le paiement** — **Reçus**, trouvez la vente, **Rembourser**. Un gérant tape son NIP.
 
-**Le soir** — **Tiroir-caisse**, fermez la journée : comptez, tapez ce que vous avez compté, confirmez.
+**Le soir** — **Tiroir**, fermez la journée : comptez, tapez ce que vous avez compté, confirmez.
 
 ## En cas de problème
 

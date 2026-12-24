@@ -39,7 +39,13 @@
           "kind": "service",
           "priceCents": 2500,
           "durationMin": 30,
-          "externalId": "3K3OLT6OMCAWSWV64YSUOEJ6"
+          "externalId": "3K3OLT6OMCAWSWV64YSUOEJ6",
+          "card": {
+            "name": "Manicure",
+            "nameFr": "Manucure",
+            "option": "Regular",
+            "optionFr": "Régulière"
+          }
         },
         {
           "name": "Manicure Shellac",
@@ -47,7 +53,13 @@
           "kind": "service",
           "priceCents": 4000,
           "durationMin": 35,
-          "externalId": "GNS33AU2E6EM7GRPYGWB53LY"
+          "externalId": "GNS33AU2E6EM7GRPYGWB53LY",
+          "card": {
+            "name": "Manicure",
+            "nameFr": "Manucure",
+            "option": "Shellac",
+            "optionFr": "Shellac"
+          }
         },
         {
           "name": "Pedicure",
@@ -55,7 +67,13 @@
           "kind": "service",
           "priceCents": 4000,
           "durationMin": 30,
-          "externalId": "NAQGQAEYWNIQ7TTUBFUBF26X"
+          "externalId": "NAQGQAEYWNIQ7TTUBFUBF26X",
+          "card": {
+            "name": "Pedicure",
+            "nameFr": "Pédicure",
+            "option": "Regular",
+            "optionFr": "Régulière"
+          }
         },
         {
           "name": "Pedicure Shellac",
@@ -63,7 +81,13 @@
           "kind": "service",
           "priceCents": 5000,
           "durationMin": 45,
-          "externalId": "B3VPXUMDJ2CTNUJ2RFP57ZC3"
+          "externalId": "B3VPXUMDJ2CTNUJ2RFP57ZC3",
+          "card": {
+            "name": "Pedicure",
+            "nameFr": "Pédicure",
+            "option": "Shellac",
+            "optionFr": "Shellac"
+          }
         },
         {
           "name": "Pedicure Deluxe",
@@ -71,7 +95,13 @@
           "kind": "service",
           "priceCents": 7000,
           "durationMin": 60,
-          "externalId": "YWYVK3KUTLF44BOTI7SNC353"
+          "externalId": "YWYVK3KUTLF44BOTI7SNC353",
+          "card": {
+            "name": "Pedicure",
+            "nameFr": "Pédicure",
+            "option": "Deluxe",
+            "optionFr": "De luxe"
+          }
         },
         {
           "name": "Manicure & Pedicure",
@@ -79,7 +109,13 @@
           "kind": "service",
           "priceCents": 6000,
           "durationMin": 60,
-          "externalId": "6PRN2OBWF2LX6V4FH5H4ACW2"
+          "externalId": "6PRN2OBWF2LX6V4FH5H4ACW2",
+          "card": {
+            "name": "Manicure & Pedicure",
+            "nameFr": "Manucure et pédicure",
+            "option": "Regular",
+            "optionFr": "Régulière"
+          }
         },
         {
           "name": "Manicure & Pedicure Shellac",
@@ -87,7 +123,13 @@
           "kind": "service",
           "priceCents": 8500,
           "durationMin": 80,
-          "externalId": "7IIEOKSIDOTHSC7MKI27ODAL"
+          "externalId": "7IIEOKSIDOTHSC7MKI27ODAL",
+          "card": {
+            "name": "Manicure & Pedicure",
+            "nameFr": "Manucure et pédicure",
+            "option": "Shellac",
+            "optionFr": "Shellac"
+          }
         },
         {
           "name": "Color Change - Hands",
@@ -95,7 +137,13 @@
           "kind": "service",
           "priceCents": 1500,
           "durationMin": 20,
-          "externalId": "2XQL7ZK6I2POLJTR24LYVREI"
+          "externalId": "2XQL7ZK6I2POLJTR24LYVREI",
+          "card": {
+            "name": "Color Change",
+            "nameFr": "Changement de couleur",
+            "option": "Hands",
+            "optionFr": "Mains"
+          }
         },
         {
           "name": "Color Change - Toes",
@@ -103,7 +151,13 @@
           "kind": "service",
           "priceCents": 2000,
           "durationMin": 25,
-          "externalId": "J2FX4CIV4NFO6VW7LFNFWPIR"
+          "externalId": "J2FX4CIV4NFO6VW7LFNFWPIR",
+          "card": {
+            "name": "Color Change",
+            "nameFr": "Changement de couleur",
+            "option": "Toes",
+            "optionFr": "Orteils"
+          }
         },
         {
           "name": "Color Change Shellac - Hands",
@@ -111,7 +165,13 @@
           "kind": "service",
           "priceCents": 3000,
           "durationMin": 30,
-          "externalId": "UJXSQVS3BX7LTIQ5ABOLIQ3K"
+          "externalId": "UJXSQVS3BX7LTIQ5ABOLIQ3K",
+          "card": {
+            "name": "Shellac Color Change",
+            "nameFr": "Changement Shellac",
+            "option": "Hands",
+            "optionFr": "Mains"
+          }
         },
         {
           "name": "Color Change Shellac - Toes",
@@ -119,7 +179,13 @@
           "kind": "service",
           "priceCents": 3500,
           "durationMin": 40,
-          "externalId": "MLFWXRUVIMDFVAGZIH2M35RF"
+          "externalId": "MLFWXRUVIMDFVAGZIH2M35RF",
+          "card": {
+            "name": "Shellac Color Change",
+            "nameFr": "Changement Shellac",
+            "option": "Toes",
+            "optionFr": "Orteils"
+          }
         },
         {
           "name": "Shellac Removal",
@@ -143,7 +209,13 @@
           "priceCents": 5500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "SSNH4EYQ5EGNVMW5JPWIPYBG"
+          "externalId": "SSNH4EYQ5EGNVMW5JPWIPYBG",
+          "card": {
+            "name": "Acrylic",
+            "nameFr": "Acrylique",
+            "option": "Full set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Acrylic Refill",
@@ -152,7 +224,13 @@
           "priceCents": 4500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "2OC2O65MDHADYCSD5X6OBQW3"
+          "externalId": "2OC2O65MDHADYCSD5X6OBQW3",
+          "card": {
+            "name": "Acrylic",
+            "nameFr": "Acrylique",
+            "option": "Refill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "Bio Gel Full Set",
@@ -161,7 +239,13 @@
           "priceCents": 6500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "4Q4WJ3VV2DTG4RJNZAFJOIPT"
+          "externalId": "4Q4WJ3VV2DTG4RJNZAFJOIPT",
+          "card": {
+            "name": "Bio Gel",
+            "nameFr": "Bio Gel",
+            "option": "Full set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Bio Gel Refill",
@@ -170,7 +254,13 @@
           "priceCents": 5500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "X3XRDIU2SYIKI6SIQO2NAH27"
+          "externalId": "X3XRDIU2SYIKI6SIQO2NAH27",
+          "card": {
+            "name": "Bio Gel",
+            "nameFr": "Bio Gel",
+            "option": "Refill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "Gel X",
@@ -188,7 +278,13 @@
           "priceCents": 6500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "D7NKIUD4JLKZSLZSTYSI273Y"
+          "externalId": "D7NKIUD4JLKZSLZSTYSI273Y",
+          "card": {
+            "name": "Dip",
+            "nameFr": "Poudre (dip)",
+            "option": "Full set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Dip Refill",
@@ -197,7 +293,13 @@
           "priceCents": 5500,
           "priceFrom": true,
           "durationMin": 30,
-          "externalId": "6VS6GQIU2LVSAMIXAEYLJRX6"
+          "externalId": "6VS6GQIU2LVSAMIXAEYLJRX6",
+          "card": {
+            "name": "Dip",
+            "nameFr": "Poudre (dip)",
+            "option": "Refill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "French Tip",
@@ -299,28 +401,32 @@
           "externalId": "EU4ZLETSSX5HIWAXBY2LBWWX"
         },
         {
-          "name": "Full Arms",
-          "nameFr": "Bras complets",
-          "kind": "service",
-          "priceCents": 2500,
-          "durationMin": 35,
-          "externalId": "TEM4CBMKFWU5J7GJ36GHPO3Z"
-        },
-        {
           "name": "Half Arms",
           "nameFr": "Demi-bras",
           "kind": "service",
           "priceCents": 1500,
           "durationMin": 20,
-          "externalId": "AZKMOARZZUWO5TJRGIX3LMNA"
+          "externalId": "AZKMOARZZUWO5TJRGIX3LMNA",
+          "card": {
+            "name": "Arms",
+            "nameFr": "Bras",
+            "option": "Half",
+            "optionFr": "Demi"
+          }
         },
         {
-          "name": "Full Legs",
-          "nameFr": "Jambes complètes",
+          "name": "Full Arms",
+          "nameFr": "Bras complets",
           "kind": "service",
-          "priceCents": 4500,
+          "priceCents": 2500,
           "durationMin": 35,
-          "externalId": "EZHWWZZ2FUR7IX2XQIHYPXRW"
+          "externalId": "TEM4CBMKFWU5J7GJ36GHPO3Z",
+          "card": {
+            "name": "Arms",
+            "nameFr": "Bras",
+            "option": "Full",
+            "optionFr": "Complets"
+          }
         },
         {
           "name": "Half legs",
@@ -328,7 +434,27 @@
           "kind": "service",
           "priceCents": 2500,
           "durationMin": 20,
-          "externalId": "QCMEW4MYIBQMNPX54ZTG76HG"
+          "externalId": "QCMEW4MYIBQMNPX54ZTG76HG",
+          "card": {
+            "name": "Legs",
+            "nameFr": "Jambes",
+            "option": "Half",
+            "optionFr": "Demi"
+          }
+        },
+        {
+          "name": "Full Legs",
+          "nameFr": "Jambes complètes",
+          "kind": "service",
+          "priceCents": 4500,
+          "durationMin": 35,
+          "externalId": "EZHWWZZ2FUR7IX2XQIHYPXRW",
+          "card": {
+            "name": "Legs",
+            "nameFr": "Jambes",
+            "option": "Full",
+            "optionFr": "Complètes"
+          }
         },
         {
           "name": "Bikini",
@@ -344,7 +470,13 @@
           "kind": "service",
           "priceCents": 6500,
           "durationMin": 40,
-          "externalId": "JUGJUVYKQFRSAOQIK24FJUPY"
+          "externalId": "JUGJUVYKQFRSAOQIK24FJUPY",
+          "card": {
+            "name": "Legs",
+            "nameFr": "Jambes",
+            "option": "Full + bikini",
+            "optionFr": "Complètes + bikini"
+          }
         },
         {
           "name": "Brazilian",
@@ -375,7 +507,13 @@
           "priceCents": 13000,
           "priceFrom": true,
           "durationMin": 120,
-          "externalId": "7R4EICFWGNLVRB5GG3GP32GF"
+          "externalId": "7R4EICFWGNLVRB5GG3GP32GF",
+          "card": {
+            "name": "Lash Volume",
+            "nameFr": "Cils volume",
+            "option": "New set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Eyelash Volume Refill",
@@ -384,7 +522,13 @@
           "priceCents": 8000,
           "priceFrom": true,
           "durationMin": 90,
-          "externalId": "RYQIOLLPZ4DLE4DEGZX4VB75"
+          "externalId": "RYQIOLLPZ4DLE4DEGZX4VB75",
+          "card": {
+            "name": "Lash Volume",
+            "nameFr": "Cils volume",
+            "option": "Refill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "Eyelash Classic New Set",
@@ -393,7 +537,13 @@
           "priceCents": 10000,
           "priceFrom": true,
           "durationMin": 90,
-          "externalId": "KNJYEQIM4MMJCEC6HS4LWTGD"
+          "externalId": "KNJYEQIM4MMJCEC6HS4LWTGD",
+          "card": {
+            "name": "Lash Classic",
+            "nameFr": "Cils classiques",
+            "option": "New set",
+            "optionFr": "Pose"
+          }
         },
         {
           "name": "Eyelash Classic Refill",
@@ -402,7 +552,13 @@
           "priceCents": 6500,
           "priceFrom": true,
           "durationMin": 60,
-          "externalId": "VF3I33YRILTCDB6EGAXFZWCE"
+          "externalId": "VF3I33YRILTCDB6EGAXFZWCE",
+          "card": {
+            "name": "Lash Classic",
+            "nameFr": "Cils classiques",
+            "option": "Refill",
+            "optionFr": "Remplissage"
+          }
         },
         {
           "name": "Lash Lift",
@@ -425,7 +581,13 @@
           "kind": "service",
           "priceCents": 7000,
           "durationMin": 30,
-          "externalId": "KB6DKN4CTVFTXDWPNG3DVMNL"
+          "externalId": "KB6DKN4CTVFTXDWPNG3DVMNL",
+          "card": {
+            "name": "Massage",
+            "nameFr": "Massage",
+            "option": "30 min",
+            "optionFr": "30 min"
+          }
         },
         {
           "name": "Massage - 60 min",
@@ -433,7 +595,13 @@
           "kind": "service",
           "priceCents": 10000,
           "durationMin": 60,
-          "externalId": "G3B7MAQ3HBSBC4UGV56PAVZY"
+          "externalId": "G3B7MAQ3HBSBC4UGV56PAVZY",
+          "card": {
+            "name": "Massage",
+            "nameFr": "Massage",
+            "option": "60 min",
+            "optionFr": "60 min"
+          }
         }
       ]
     },
@@ -448,7 +616,13 @@
           "kind": "service",
           "priceCents": 5500,
           "durationMin": 40,
-          "externalId": "TIZUB6KIBR7ILIYWMRVZFDVI"
+          "externalId": "TIZUB6KIBR7ILIYWMRVZFDVI",
+          "card": {
+            "name": "Head Spa",
+            "nameFr": "Spa capillaire",
+            "option": "Regular",
+            "optionFr": "Régulier"
+          }
         },
         {
           "name": "Deluxe Head Spa",
@@ -456,7 +630,13 @@
           "kind": "service",
           "priceCents": 10000,
           "durationMin": 75,
-          "externalId": "U3ES2PICCMUSEFHRPBAIHC52"
+          "externalId": "U3ES2PICCMUSEFHRPBAIHC52",
+          "card": {
+            "name": "Head Spa",
+            "nameFr": "Spa capillaire",
+            "option": "Deluxe",
+            "optionFr": "De luxe"
+          }
         }
       ]
     },
@@ -474,28 +654,32 @@
           "externalId": "RTTNX4VYBN7XT45UAP4Z27PL"
         },
         {
-          "name": "Permanent Eyeliner - Upper & Lower",
-          "nameFr": "Ligneur permanent - Haut et bas",
-          "kind": "service",
-          "priceCents": 25000,
-          "durationMin": 120,
-          "externalId": "E6CZZV6COCX67M6GL6URTWHV"
-        },
-        {
           "name": "Permanent Eyeliner - Upper",
           "nameFr": "Ligneur permanent - Haut",
           "kind": "service",
           "priceCents": 17000,
           "durationMin": 60,
-          "externalId": "X5XJHCSFDZISGZZQPSAERPWM"
+          "externalId": "X5XJHCSFDZISGZZQPSAERPWM",
+          "card": {
+            "name": "Eyeliner",
+            "nameFr": "Ligneur",
+            "option": "Upper",
+            "optionFr": "Haut"
+          }
         },
         {
-          "name": "Permanent Full Lip",
-          "nameFr": "Lèvres complètes permanentes",
+          "name": "Permanent Eyeliner - Upper & Lower",
+          "nameFr": "Ligneur permanent - Haut et bas",
           "kind": "service",
-          "priceCents": 45000,
-          "durationMin": 150,
-          "externalId": "YAVBZZGWPHL2TQBJM2YNNOCC"
+          "priceCents": 25000,
+          "durationMin": 120,
+          "externalId": "E6CZZV6COCX67M6GL6URTWHV",
+          "card": {
+            "name": "Eyeliner",
+            "nameFr": "Ligneur",
+            "option": "Upper & lower",
+            "optionFr": "Haut et bas"
+          }
         },
         {
           "name": "Permanent Lip Liner",
@@ -503,7 +687,27 @@
           "kind": "service",
           "priceCents": 25000,
           "durationMin": 60,
-          "externalId": "BOHOUICOXZE2EULN6RHOGGXY"
+          "externalId": "BOHOUICOXZE2EULN6RHOGGXY",
+          "card": {
+            "name": "Lips",
+            "nameFr": "Lèvres",
+            "option": "Liner",
+            "optionFr": "Contour"
+          }
+        },
+        {
+          "name": "Permanent Full Lip",
+          "nameFr": "Lèvres complètes permanentes",
+          "kind": "service",
+          "priceCents": 45000,
+          "durationMin": 150,
+          "externalId": "YAVBZZGWPHL2TQBJM2YNNOCC",
+          "card": {
+            "name": "Lips",
+            "nameFr": "Lèvres",
+            "option": "Full lip",
+            "optionFr": "Complètes"
+          }
         }
       ]
     },

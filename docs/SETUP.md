@@ -68,7 +68,7 @@ The register must be in the **Applications** folder. A backup is made first, and
 
 ## 8. Before opening day
 
-- [ ] Prices checked in **Services & prices**. The first four categories stay in sight on the register, the others go under **More**: put the busiest ones first
+- [ ] Prices checked in **Services**. The first four categories stay in sight on the register, the others go under **More**: put the busiest ones first
 - [ ] Taxes and registration numbers checked with your accountant
 - [ ] A PIN for each person
 - [ ] Test receipt printed, drawer opens

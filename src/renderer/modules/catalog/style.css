@@ -7,7 +7,7 @@
 .catalog-cat i{flex:none;width:1rem;height:1rem;border-radius:.3rem}.catalog-cat i.all{border:2px solid var(--line-strong)}
 .catalog-cattools{display:flex;gap:.375rem;padding:.25rem 0 .5rem 2.5rem}
 .catalog-table td,.catalog-table th{padding:.5rem .75rem}
-.catalog-name{display:flex;align-items:center;gap:.75rem}.catalog-name i{flex:none;width:.375rem;height:2.25rem;border-radius:1rem}.catalog-name span{display:grid}.catalog-name small,.catalog-fill small{color:var(--muted);font-size:.875rem}
+.catalog-name{display:flex;align-items:center;gap:.75rem}.catalog-name span{display:grid}.catalog-name small,.catalog-fill small{color:var(--muted);font-size:.875rem}
 .catalog-price{display:flex;align-items:center;gap:.375rem;width:8.5rem}.catalog-price.ask .input{border-style:dashed;border-color:var(--warn);background:var(--warn-bg)}.catalog-price.ask .input::placeholder{color:var(--warn);opacity:1}
 .catalog-nowrap{white-space:nowrap}.catalog-actions{justify-content:flex-end;gap:.5rem}.catalog-off .catalog-name{opacity:.55}
 .catalog-left{margin-right:auto}

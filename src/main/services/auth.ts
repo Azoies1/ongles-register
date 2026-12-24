@@ -219,8 +219,8 @@ export function authService(ctx: Ctx) {
           const known = new Set(settings.taxes.map((t) => t.id))
           const list = (input.categories ?? profile.categories).map((c) => ({ ...c, id: ctx.id() }))
           list.forEach((c, ci) => ctx.db.prepare('INSERT INTO categories (id,name,name_fr,color,sort) VALUES (?,?,?,?,?)').run(c.id, c.name, c.nameFr, c.color, ci))
-          for (const c of list) c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,addon,addon_with,duration_min,tax_ids,sort,external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-            .run(ctx.id(), c.id, i.kind, i.name, i.nameFr, i.priceCents, i.priceFrom ? 1 : 0, i.addon ? 1 : 0, JSON.stringify(list.filter((x) => i.addonWith?.includes(x.name)).map((x) => x.id)),
+          for (const c of list) c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,addon,addon_with,card,duration_min,tax_ids,sort,external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+            .run(ctx.id(), c.id, i.kind, i.name, i.nameFr, i.priceCents, i.priceFrom ? 1 : 0, i.addon ? 1 : 0, JSON.stringify(list.filter((x) => i.addonWith?.includes(x.name)).map((x) => x.id)), i.card ? JSON.stringify(i.card) : null,
               i.durationMin ?? null, JSON.stringify(i.taxIds?.filter((t) => known.has(t)) ?? taxesFor(settings.taxes, i.kind)), ii, i.externalId ?? null))
         }
         ctx.audit('setup.complete', profile.id)

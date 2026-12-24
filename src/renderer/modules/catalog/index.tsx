@@ -88,7 +88,7 @@ function Screen(): JSX.Element {
               <tbody>{shown.map((i) => {
                 const cat = data!.categories.find((c) => c.id === i.categoryId)
                 return <tr key={i.id} className={isHidden(i) ? 'catalog-off' : undefined}>
-                  <td><div className="catalog-name"><i style={{ background: cat?.color ?? 'var(--line)' }} /><span><b>{nameOf(i)}</b>{!current && cat && <small>{nameOf(cat)}</small>}</span></div></td>
+                  <td><div className="catalog-name"><span><b>{nameOf(i)}</b>{!current && cat && <small>{nameOf(cat)}</small>}</span></div></td>
                   <td><PriceBox item={i} onSaved={reload} /></td>
                   <td className="catalog-nowrap">{i.durationMin ? `${i.durationMin} min` : '—'}</td>
                   <td className="small">{taxes.filter((t) => i.taxIds.includes(t.id)).map((t) => L(t.name, t.nameFr)).join(' + ') || <span className="muted">{L('No tax', 'Sans taxe')}</span>}</td>
@@ -106,4 +106,4 @@ function Screen(): JSX.Element {
     </Page>
   )
 }
-export default { id: 'catalog', label: ['Services & prices', 'Services et prix'], icon: Tags, needs: 'manageCatalog', Screen } satisfies ScreenModule
+export default { id: 'catalog', label: ['Services', 'Services'], icon: Tags, needs: 'manageCatalog', Screen } satisfies ScreenModule
