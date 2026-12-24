@@ -22,3 +22,6 @@
 .settings-path{user-select:text;overflow-wrap:anywhere}.settings-list{margin:0;padding-left:1.25rem}
 .settings-log td:first-child{white-space:nowrap}.settings-log td{overflow-wrap:anywhere}
 @media (max-width:1500px){.settings{grid-template-columns:14rem minmax(0,1fr);gap:1.25rem}.settings-receipt{grid-template-columns:minmax(0,1fr) 17rem}}
+
+.settings-region{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem;align-items:end}.settings-push{margin-left:auto}
+.settings-progress{width:100%;height:.75rem;accent-color:var(--accent)}.settings-notes{white-space:pre-wrap;max-height:12rem;overflow:auto;padding:.875rem 1rem;border-radius:var(--r);background:var(--sunken);user-select:text}

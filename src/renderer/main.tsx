@@ -1,12 +1,13 @@
 import { Component, StrictMode, useEffect, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Lock } from 'lucide-react'
+import { DownloadCloud, Lock } from 'lucide-react'
 import './ui/base.css'
 import { can } from '@shared/permissions'
 import { app, applySettings, boot, go } from './lib/app'
 import { attempt, call, useEvent } from './lib/api'
 import { L } from './lib/i18n'
 import { modules } from './modules'
+import { useUpdates } from './modules/settings/updates'
 import { Setup } from './modules/setup'
 import { Overlays } from './ui/overlays'
 import { Button, Empty } from './ui/kit'
@@ -34,14 +35,16 @@ function useAutoLock(minutes: number): void {
 function Shell(): JSX.Element {
   const { session, settings, route, practice } = app.use((s) => s)
   useAutoLock(settings.sale.autoLockMin)
+  const update = useUpdates()
   const mine = modules.filter((m) => settings.modules[m.id] && (!m.needs || can(session!.role, m.needs)))
   const current = mine.find((m) => m.id === route) ?? mine[0]
   return (
     <div className="shell">
       {practice && <div className="practice-bar">{L('PRACTICE MODE — nothing here is real', 'MODE PRATIQUE — rien ici n’est réel')}<Button onClick={() => attempt(call('practice.set', { on: false }))}>{L('Stop practising', 'Arrêter la pratique')}</Button></div>}
       <nav className="rail" aria-label={L('Main menu', 'Menu principal')}>
-        {mine.map((m) => <button key={m.id} aria-current={m.id === current.id ? 'page' : undefined} onClick={() => go(m.id)}><m.icon size={24} aria-hidden />{L(...m.label)}</button>)}
+        <div className="rail-items">{mine.map((m) => <button key={m.id} aria-current={m.id === current.id ? 'page' : undefined} onClick={() => go(m.id)}><m.icon size={24} aria-hidden />{L(...m.label)}</button>)}</div>
         <span className="spacer" />
+        {update?.status === 'ready' && can(session!.role, 'manageSettings') && <button className="rail-news" onClick={() => go('settings', { section: 'updates' })}><DownloadCloud size={24} aria-hidden />{L('Update ready', 'Mise à jour')}</button>}
         <button onClick={() => attempt(lock())} title={session!.name}><Lock size={24} aria-hidden />{L('Lock', 'Verrouiller')}</button>
       </nav>
       <main className="content"><Guard key={current.id}><current.Screen /></Guard></main>

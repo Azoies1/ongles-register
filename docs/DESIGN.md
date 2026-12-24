@@ -7,7 +7,7 @@ The people using this are not comfortable with computers and have a customer in 
 4. **Nothing is lost.** Changes save by themselves. If something can't be undone, say so before, in one sentence.
 5. **Errors say what to do.** "The printer isn't answering. Check that it's on, then press Print again."
 6. **No dead ends.** Empty screens explain what will appear and offer the button that fills them.
-7. **Colour carries meaning.** The store accent is only for the primary action and the current selection. Category colours are the swatches on tiles. Green, red and amber mean good, problem, attention, and always come with words.
+7. **Colour carries meaning.** The store accent is only for the primary action and the current selection. Category colours are a small dot on the category buttons, nowhere else. Green, red and amber mean good, problem, attention, and always come with words.
 8. **Both languages, always.** `L('English', 'Français')`. Quebec French, "vous".
 9. **Quiet motion.** Nothing moves for decoration; the computer is from 2013.
 

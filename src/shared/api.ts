@@ -7,7 +7,11 @@ export interface Api {
   'auth.logout': [void, void]
   'setup.profiles': [void, T.Profile[]]
   /** Creates the owner, settings and catalog. Only allowed once. */
-  'setup.complete': [{ profileId: string; ownerName: string; ownerPin: string; settings: T.DeepPartial<T.Settings>; importCatalog: boolean }, void]
+  'setup.complete': [{ profileId: string; ownerName: string; ownerPin: string; settings: T.DeepPartial<T.Settings>; importCatalog: boolean; /** the list as edited in setup, instead of the profile's */ categories?: T.ProfileCategory[] }, void]
+  /** Opens a file window; the store file is copied next to the data, so updates never remove it. */
+  'setup.importProfile': [void, T.Profile | null]
+  /** Settings, services and prices in one file. Never keys, people or sales. */
+  'profile.export': [void, string | null]
   'practice.set': [{ on: boolean }, void]
 
   'settings.update': [T.DeepPartial<T.Settings>, T.Settings]
@@ -19,6 +23,8 @@ export interface Api {
   'catalog.saveCategory': [Partial<T.Category> & { name: string }, T.Category]
   'catalog.saveItem': [Partial<T.Item> & { name: string; kind: T.ItemKind }, T.Item]
   'catalog.reorder': [{ type: 'category' | 'item'; ids: T.ID[] }, void]
+  /** Tick the usual taxes (TaxRate.on) on every service and product. */
+  'catalog.applyTaxes': [void, number]
   'catalog.adjustStock': [{ itemId: T.ID; delta: number; reason: string }, T.Item]
   /** header row: category,name,name_fr,price,duration,kind — blank price = ask at sale */
   'catalog.importCsv': [{ csv: string }, { added: number; updated: number; errors: string[] }]
@@ -91,6 +97,12 @@ export interface Api {
   /** Safety-copies the current data, swaps the file, then restarts the app. */
   'backup.restore': [{ path: string }, void]
 
+  'updates.state': [void, T.UpdateState]
+  'updates.check': [void, T.UpdateState]
+  'updates.fromFile': [void, T.UpdateState]
+  /** Backs up, restarts, and opens the new version. */
+  'updates.install': [void, void]
+
   'audit.list': [{ limit?: number }, T.AuditEntry[]]
   'system.info': [void, { version: string; dataPath: string; online: boolean }]
   'system.quit': [void, void]
@@ -100,7 +112,7 @@ export type In<C extends Channel> = Api[C][0]
 export type Out<C extends Channel> = Api[C][1]
 export type Handlers = { [C in Channel]: (input: In<C>) => Out<C> | Promise<Out<C>> }
 
-export interface Events { attempt: T.TerminalAttempt; appointments: null; settings: T.Settings; locked: null }
+export interface Events { attempt: T.TerminalAttempt; appointments: null; settings: T.Settings; locked: null; updates: T.UpdateState }
 
 export type ErrorCode = 'PERMISSION' | 'INVALID' | 'NOT_FOUND' | 'CONFLICT' | 'NO_SHIFT' | 'INTERNAL'
 /** Errors carry both languages; the screen picks one. */

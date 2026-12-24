@@ -1,3 +1,4 @@
+import { taxesFor } from '@shared/regions'
 import type { Handlers } from '@shared/api'
 import { dayRange } from '@shared/format'
 import type { Appointment, Item, ItemKind, Ticket, TicketLine } from '@shared/types'
@@ -121,7 +122,7 @@ function lines(ctx: Ctx, a: Appointment): TicketLine[] {
       id: ctx.id(), kind: item?.kind ?? 'custom', itemId: item?.id ?? null,
       name: (item && ((french && item.name_fr) || item.name)) || s.name || text(ctx, 'Service', 'Service'),
       qty: 1, unitCents: price ?? 0,
-      taxIds: item ? (JSON.parse(item.tax_ids) as Item['taxIds']) : ctx.settings().taxes.map((t) => t.id),
+      taxIds: item ? (JSON.parse(item.tax_ids) as Item['taxIds']) : taxesFor(ctx.settings().taxes, 'service'),
       discount: null, staffId: person?.id ?? null, note: price == null || item?.price_from ? text(ctx, 'Check price', 'Vérifier le prix') : '', giftCode: null
     }
   })

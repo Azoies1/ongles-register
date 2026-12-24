@@ -1,12 +1,14 @@
-import { useState, type ComponentType } from 'react'
-import { Archive, CalendarDays, CreditCard, Dumbbell, History, Info, Palette, Percent, Printer, ReceiptText, ShoppingBag, Store, ToggleRight, type LucideIcon } from 'lucide-react'
+import { useEffect, useState, type ComponentType } from 'react'
+import { Archive, CalendarDays, CreditCard, DownloadCloud, Dumbbell, History, Info, Palette, Percent, Printer, ReceiptText, ShoppingBag, Store, ToggleRight, type LucideIcon } from 'lucide-react'
 import { Settings as Gear } from 'lucide-react'
 import { app } from '@/lib/app'
 import { L } from '@/lib/i18n'
 import { Page } from '@/ui/kit'
 import type { ScreenModule } from '../types'
 import { SavedMark } from './parts'
-import { Features, Look, StoreSection, Taxes } from './store'
+import { Features, Look, StoreSection } from './store'
+import { Taxes } from './taxes'
+import { Updates } from './updates'
 import { Selling } from './selling'
 import { Receipt } from './receipt'
 import { PrinterSection } from './printer'
@@ -25,6 +27,7 @@ const sections: { id: string; label: [string, string]; icon: LucideIcon; Body: C
   { id: 'terminal', label: ['Card terminal', 'Terminal de paiement'], icon: CreditCard, Body: Terminal },
   { id: 'appointments', label: ['Appointments', 'Rendez-vous'], icon: CalendarDays, Body: Appointments },
   { id: 'backups', label: ['Backups', 'Sauvegardes'], icon: Archive, Body: Backups },
+  { id: 'updates', label: ['Updates', 'Mises à jour'], icon: DownloadCloud, Body: Updates },
   { id: 'practice', label: ['Practice mode', 'Mode pratique'], icon: Dumbbell, Body: Practice },
   { id: 'activity', label: ['Activity log', 'Journal d’activité'], icon: History, Body: Activity },
   { id: 'about', label: ['About', 'À propos'], icon: Info, Body: About }
@@ -33,6 +36,7 @@ const sections: { id: string; label: [string, string]; icon: LucideIcon; Body: C
 function Screen(): JSX.Element {
   const wanted = app.use((s) => s.params.section)
   const [id, setId] = useState(wanted ?? 'store')
+  useEffect(() => { if (wanted) setId(wanted) }, [wanted])
   const current = sections.find((s) => s.id === id) ?? sections[0]
   return (
     <Page title={L('Settings', 'Réglages')} actions={<SavedMark />}>

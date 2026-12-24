@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { allocate, priceTicket, roundCash, splitTips } from '../src/shared/pricing'
 import { money, parseMoney } from '../src/shared/format'
-import { merge, provinces } from '../src/shared/defaults'
+import { merge } from '../src/shared/defaults'
+import { provinces } from '../src/shared/regions'
 import type { TicketLine } from '../src/shared/types'
 const L = (p: Partial<TicketLine>): TicketLine => ({ id: Math.random() + '', kind: 'service', itemId: null, name: 'x', qty: 1, unitCents: 0, taxIds: ['gst', 'qst'], discount: null, staffId: null, note: '', giftCode: null, ...p })
 const qc = provinces[0].taxes

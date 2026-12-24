@@ -23,7 +23,7 @@ export function Overlays(): JSX.Element {
   return (
     <>
       {ask && (
-        <Modal title={ask.title} onClose={() => ask.done(false)} size="s" footer={<><Button big onClick={() => ask.done(false)}>{L('Go back', 'Retour')}</Button><Button big autoFocus kind={ask.danger ? 'danger' : 'primary'} onClick={() => ask.done(true)}>{ask.yes}</Button></>}>{ask.body}</Modal>
+        <Modal title={ask.title} onClose={() => ask.done(false)} size="s" footer={<><Button big autoFocus={ask.danger} onClick={() => ask.done(false)}>{L('Go back', 'Retour')}</Button><Button big autoFocus={!ask.danger} kind={ask.danger ? 'danger' : 'primary'} onClick={() => ask.done(true)}>{ask.yes}</Button></>}>{ask.body}</Modal>
       )}
       {manager && (
         <Modal title={L('Manager approval', 'Approbation du gérant')} onClose={() => end(null)} size="s">
@@ -31,7 +31,7 @@ export function Overlays(): JSX.Element {
           <PinPad value={pin} onChange={setPin} onEnter={() => end(pin)} />
         </Modal>
       )}
-      <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>)}</div>
+      <div className="toasts" role="status" aria-live="polite">{toasts.map((t) => <div key={t.id} role={t.tone === 'bad' ? 'alert' : undefined} className={`toast ${t.tone}`}>{t.text}</div>)}</div>
     </>
   )
 }

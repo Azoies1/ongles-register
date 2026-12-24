@@ -5,7 +5,7 @@
 **A sale**
 1. Click each service. Click who did it.
 2. Press the big **Take $…** button.
-3. Choose the tip, then how they pay.
+3. Tap a tip if there is one, then how they pay. For cash, tap the bill you were given.
    - *Cash*: click the bill they gave you. The screen shows the change.
    - *Card*: follow the screen.
 4. **Print receipt** if they want it, then **New sale**.

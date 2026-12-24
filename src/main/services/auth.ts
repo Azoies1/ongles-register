@@ -8,7 +8,9 @@ import { defaultSettings, merge } from '@shared/defaults'
 import { AppError, type Ctx } from '../context'
 import { terminals } from '../adapters/terminals'
 import { appointmentAdapters } from '../adapters/appointments'
-import { loadProfiles } from './profiles'
+import { taxesFor } from '@shared/regions'
+import { addProfile, allProfiles, toProfile, validCategories } from './profiles'
+import { catalogService } from './catalog'
 
 const bad = (en: string, fr: string): AppError => new AppError('INVALID', en, fr)
 
@@ -124,7 +126,7 @@ function validateSettings(s: Settings): void {
   const invalid = (en = 'Some settings are not valid. Please check what you typed.', fr = 'Certains réglages ne sont pas valides. Vérifiez ce que vous avez entré.'): never => { throw bad(en, fr) }
   if (!sameShape(defaultSettings, s)) invalid()
   const oneOf = <T>(v: T, list: T[]): void => { if (!list.includes(v)) invalid() }
-  oneOf(s.language, ['en', 'fr']); oneOf(s.appearance.mode, ['light', 'dark']); oneOf(s.appearance.textScale, [1, 1.15, 1.3]); oneOf(s.appearance.tileSize, ['medium', 'large'])
+  oneOf(s.store.country, ['CA', 'US']); oneOf(s.language, ['en', 'fr']); oneOf(s.appearance.mode, ['light', 'dark']); oneOf(s.appearance.textScale, [1, 1.15, 1.3]); oneOf(s.appearance.tileSize, ['medium', 'large'])
   oneOf(s.receipt.lang, ['en', 'fr', 'both']); oneOf(s.receipt.autoPrint, ['always', 'ask', 'never']); oneOf(s.printer.driver, ['none', 'network', 'usb'])
   oneOf(s.printer.widthChars, [48, 42, 32]); oneOf(s.printer.drawerPin, [0, 1])
   if (!s.store.name.trim()) invalid('Please enter the store name.', 'Veuillez entrer le nom du commerce.')
@@ -134,7 +136,8 @@ function validateSettings(s: Settings): void {
     invalid('The register and settings screens cannot be turned off.', 'La caisse et les réglages ne peuvent pas être désactivés.')
   const ids = new Set<string>()
   for (const t of s.taxes) {
-    if (!isObj(t) || typeof t.id !== 'string' || !t.id || ids.has(t.id) || typeof t.name !== 'string' || !t.name.trim() || typeof t.nameFr !== 'string' || typeof t.number !== 'string' || !int(t.ratePpm, 0, 1_000_000))
+    if (!isObj(t) || typeof t.id !== 'string' || !t.id || ids.has(t.id) || typeof t.name !== 'string' || !t.name.trim() || typeof t.nameFr !== 'string' || typeof t.number !== 'string' || !int(t.ratePpm, 0, 1_000_000)
+      || (t.on !== undefined && !(Array.isArray(t.on) && t.on.every((k) => k === 'service' || k === 'product'))))
       invalid('Please check the taxes: each needs a name and a rate from 0 to 100 %.', 'Vérifiez les taxes : chacune doit avoir un nom et un taux de 0 à 100 %.')
     ids.add(t.id)
   }
@@ -185,26 +188,40 @@ export function authService(ctx: Ctx) {
     },
     'auth.logout': () => { ctx.session = null },
 
-    'setup.profiles': () => loadProfiles(),
+    'setup.profiles': () => allProfiles(ctx.platform.dataDir),
+    'setup.importProfile': async () => {
+      const file = await ctx.platform.chooseFile('json')
+      if (!file) return null
+      const p = addProfile(ctx.platform.dataDir, file)
+      if (!p) throw bad('That is not a store file from this register. Choose another one.', 'Ce n’est pas un fichier de commerce de cette caisse. Choisissez-en un autre.')
+      return p
+    },
+    'profile.export': async () => {
+      const { categories, items } = catalogService(ctx)['catalog.list']({ includeInactive: true })
+      const p = toProfile(ctx.settings(), categories, items)
+      ctx.audit('profile.export')
+      return ctx.platform.saveFile(`${p.id}.json`, JSON.stringify(p, null, 2))
+    },
     'setup.complete': (input) => {
       if (ctx.settings().setupDone) throw new AppError('CONFLICT', 'Setup is already done.', 'La configuration est déjà faite.')
-      const profile = loadProfiles().find((p) => p.id === input.profileId)
+      const profile = allProfiles(ctx.platform.dataDir).find((p) => p.id === input.profileId)
       if (!profile) throw new AppError('NOT_FOUND', 'That store profile was not found. Choose another one.', 'Ce profil de commerce est introuvable. Choisissez-en un autre.')
       const ownerName = String(input.ownerName ?? '').trim()
       if (!ownerName) throw bad('Please enter the owner’s name.', 'Veuillez entrer le nom du propriétaire.')
       requirePinShape(input.ownerPin)
+      if (input.categories !== undefined && !validCategories(input.categories)) throw bad('Please check the list of services: each needs a name.', 'Vérifiez la liste des services : chacun doit avoir un nom.')
       const settings: Settings = { ...merge<Settings>(merge<Settings>(ctx.settings(), profile.settings), input.settings), setupDone: true }
       validateSettings(settings)
       let owner: Staff | undefined
       ctx.db.transaction(() => {
         owner = saveStaff(ctx, { name: ownerName, role: 'owner', pin: input.ownerPin })
         if (input.importCatalog) {
-          const taxIds = JSON.stringify(settings.taxes.map((t) => t.id))
-          profile.categories.forEach((c, ci) => {
+          const known = new Set(settings.taxes.map((t) => t.id))
+          ;(input.categories ?? profile.categories).forEach((c, ci) => {
             const categoryId = ctx.id()
             ctx.db.prepare('INSERT INTO categories (id,name,name_fr,color,sort) VALUES (?,?,?,?,?)').run(categoryId, c.name, c.nameFr, c.color, ci)
-            c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,duration_min,tax_ids,sort,external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-              .run(ctx.id(), categoryId, i.kind, i.name, i.nameFr, i.priceCents, i.priceFrom ? 1 : 0, i.durationMin ?? null, taxIds, ii, i.externalId ?? null))
+            c.items.forEach((i, ii) => ctx.db.prepare('INSERT INTO items (id,category_id,kind,name,name_fr,price_cents,price_from,addon,duration_min,tax_ids,sort,external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+              .run(ctx.id(), categoryId, i.kind, i.name, i.nameFr, i.priceCents, i.priceFrom ? 1 : 0, i.addon ? 1 : 0, i.durationMin ?? null, JSON.stringify(i.taxIds?.filter((t) => known.has(t)) ?? taxesFor(settings.taxes, i.kind)), ii, i.externalId ?? null))
           })
         }
         ctx.audit('setup.complete', profile.id)
@@ -243,5 +260,5 @@ export function authService(ctx: Ctx) {
 
     'staff.list': ({ includeInactive }) => staffRows(ctx, includeInactive).map((r) => (can(ctx.session?.role, 'viewReports') ? toStaff(r) : { ...toStaff(r), commissionPct: 0 })),
     'staff.save': (input) => ctx.db.transaction(() => saveStaff(ctx, input))()
-  } satisfies Pick<Handlers, 'auth.state' | 'auth.login' | 'auth.logout' | 'setup.profiles' | 'setup.complete' | 'practice.set' | 'settings.update' | 'settings.setSecret' | 'settings.secrets' | 'settings.adapters' | 'staff.list' | 'staff.save'>
+  } satisfies Pick<Handlers, 'auth.state' | 'auth.login' | 'auth.logout' | 'setup.profiles' | 'setup.importProfile' | 'profile.export' | 'setup.complete' | 'practice.set' | 'settings.update' | 'settings.setSecret' | 'settings.secrets' | 'settings.adapters' | 'staff.list' | 'staff.save'>
 }

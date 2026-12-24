@@ -1,5 +1,6 @@
 import type { AdapterInfo, Appointment } from '@shared/types'
 /** Config = non-secret fields; secret(key) reads a saved token. */
+/** config also carries lang ('en' | 'fr') and currency ('CAD' | 'USD') */
 export interface AdapterEnv { config: Record<string, string>; secret(key: string): string | null; fetch: typeof fetch }
 
 export type TerminalOutcome =

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Lock, Pause, Percent, Sun, Trash2, UserPlus, UserRound, X } from 'lucide-react'
 import { priceTicket } from '@shared/pricing'
 import { rate } from '@shared/format'
@@ -16,13 +16,14 @@ export function TicketPanel({ on }: { on: PanelActions }): JSX.Element {
   const shift = app.use((s) => s.shift)
   const staff = app.use((s) => s.staff)
   const totals = useMemo(() => priceTicket(ticket, settings.taxes), [ticket, settings.taxes])
+  /** the line whose person is being changed, from its own button */ const [editing, setEditing] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
   const locked = isLocked(co)
   const paid = co?.ticket.id === ticket.id ? co.paidCents : 0
   const due = paid ? co!.dueCents : totals.totalCents
   const empty = !ticket.lines.length
 
-  useEffect(() => { list.current?.querySelector(`[data-line="${lastLine}"]`)?.scrollIntoView({ block: 'nearest' }) }, [lastLine, askLine, ticket.lines])
+  useEffect(() => { list.current?.querySelector(`[data-line="${lastLine}"]`)?.scrollIntoView({ block: 'nearest' }) }, [lastLine, ticket.lines])
 
   const name = (t: Ticket): string => t.label || t.customerName || time(t.createdAt)
   return (
@@ -72,13 +73,13 @@ export function TicketPanel({ on }: { on: PanelActions }): JSX.Element {
                       </>}
                     </span>
                   </button>
-                  {(who || (askable && settings.sale.askStaffPerLine)) && askLine !== l.id && (
-                    <button type="button" className={`register-who ${who ? '' : 'unset'}`} disabled={locked} onClick={() => reg.set({ askLine: l.id })} aria-label={who ? L(`Technician: ${who.name}. Change`, `Technicienne : ${who.name}. Changer`) : L('Choose who did this', 'Choisir qui a fait ce service')}>
+                  {(who || (askable && settings.sale.askStaffPerLine)) && editing !== l.id && (
+                    <button type="button" className={`register-who ${who ? '' : 'unset'} ${askLine === l.id ? 'asking' : ''}`} disabled={locked} onClick={() => setEditing(l.id)} aria-label={who ? L(`Technician: ${who.name}. Change`, `Technicienne : ${who.name}. Changer`) : L('Choose who did this', 'Choisir qui a fait ce service')}>
                       {who ? <><Avatar name={who.name} color={who.color} size={24} />{who.name}</> : <><UserRound size={18} aria-hidden />{L('Who?', 'Qui ?')}</>}
                     </button>
                   )}
                 </div>
-                {askLine === l.id && !locked && <StaffPick staff={staff} value={l.staffId} onPick={(id) => setLineStaff(l.id, id)} />}
+                {editing === l.id && !locked && <StaffPick staff={staff} value={l.staffId} onPick={(id) => { setLineStaff(l.id, id); setEditing(null) }} />}
               </li>
             )
           })}
@@ -122,10 +123,10 @@ function lineOwnDiscount(l: TicketLine, gross: number): number {
   const d = l.discount
   return !d ? 0 : Math.max(0, Math.min(gross, d.type === 'percent' ? Math.round((gross * d.value) / 100) : d.value))
 }
-export function StaffPick({ staff, value, onPick }: { staff: Staff[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
+export function StaffPick({ staff, value, onPick, bare }: { /** the title is already shown above */ bare?: boolean; staff: Staff[]; value: string | null; onPick: (id: string | null) => void }): JSX.Element {
   return (
     <div className="register-pick" role="group" aria-label={L('Who did this?', 'Qui a fait ce service ?')}>
-      <b>{L('Who did this?', 'Qui a fait ce service ?')}</b>
+      {!bare && <b>{L('Who did this?', 'Qui a fait ce service ?')}</b>}
       <div>
         {staff.filter((s) => s.active).map((s) => (
           <button type="button" key={s.id} aria-pressed={s.id === value} onClick={() => onPick(s.id)}><Avatar name={s.name} color={s.color} size={32} />{s.name}</button>

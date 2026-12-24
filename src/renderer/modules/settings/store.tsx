@@ -1,12 +1,13 @@
-// Store, look, features and taxes.
-import { useRef, useState } from 'react'
-import { ImagePlus, Plus, Trash2 } from 'lucide-react'
-import type { Lang, ModuleId, Settings, TaxRate } from '@shared/types'
+// Store, look and features.
+import { useRef } from 'react'
+import { FileDown, ImagePlus, Trash2 } from 'lucide-react'
+import type { Lang, ModuleId, Settings } from '@shared/types'
 import { useSettings } from '@/lib/app'
 import { L } from '@/lib/i18n'
-import { confirm, toast } from '@/ui/overlays'
+import { toast } from '@/ui/overlays'
 import { Button, Field, Segmented, Toggle } from '@/ui/kit'
-import { save, SavedArea, SavedInput, settingsNow, Swatches } from './parts'
+import { attempt, call } from '@/lib/api'
+import { save, SavedArea, SavedInput, Swatches } from './parts'
 
 /** Shrink to at most 400 px wide and under the 500 KB the register accepts. */
 async function shrink(file: File): Promise<string> {
@@ -45,6 +46,11 @@ export function StoreSection(): JSX.Element {
       <div className="cols-2">{text('phone', 'Phone', 'Téléphone')}{text('email', 'Email', 'Courriel')}</div>
       {text('website', 'Website', 'Site Web')}
     </div>
+    <div className="panel stack tight">
+      <h3>{L('Your store file', 'Votre fichier de commerce')}</h3>
+      <p className="muted">{L('One file with your settings, services and prices, to set up another register the same way. It has no sales, people, customers or keys.', 'Un seul fichier avec vos réglages, services et prix, pour configurer une autre caisse de la même façon. Il ne contient ni ventes, ni équipe, ni clients, ni clés.')}</p>
+      <div><Button icon={FileDown} onClick={() => void attempt(call('profile.export')).then((path) => { if (path) toast(L('Store file saved.', 'Fichier de commerce enregistré.')) })}>{L('Save the store file', 'Enregistrer le fichier de commerce')}</Button></div>
+    </div>
   </>
 }
 
@@ -77,41 +83,5 @@ export function Features(): JSX.Element {
     <p className="muted">{L('Turn off what you do not use: its button disappears from the side menu. Nothing is deleted.', 'Désactivez ce que vous n’utilisez pas : le bouton disparaît du menu. Rien n’est effacé.')}</p>
     <div className="panel">{list.map(([id, label, help]) => <Toggle key={id} label={label} help={help} on={modules[id]} onChange={(v) => void save({ modules: { [id]: v } })} />)}</div>
     <p className="muted small">{L('The Register and Settings are always there.', 'La Caisse et les Réglages restent toujours là.')}</p>
-  </>
-}
-
-const percent = (ppm: number): string => String(+(ppm / 10_000).toFixed(4)).replace('.', L('.', ','))
-export function Taxes(): JSX.Element {
-  const { taxes } = useSettings()
-  const [added, setAdded] = useState('')
-  const change = (id: string, patch: Partial<TaxRate>): Promise<boolean> => save({ taxes: settingsNow().taxes.map((t) => (t.id === id ? { ...t, ...patch } : t)) })
-  const rateOf = (t: TaxRate, v: string): void => {
-    const n = Number(v.replace('%', '').replace(',', '.').trim())
-    if (v.trim() && n >= 0 && n <= 100) void change(t.id, { ratePpm: Math.round(n * 10_000) })
-    else toast(L('Type a rate between 0 and 100, for example 9.975', 'Entrez un taux entre 0 et 100, par exemple 9,975'), 'bad')
-  }
-  const add = async (): Promise<void> => {
-    const id = `tax-${Date.now().toString(36)}`
-    if (await save({ taxes: [...settingsNow().taxes, { id, name: 'Tax', nameFr: 'Taxe', ratePpm: 0, number: '' }] })) setAdded(id)
-  }
-  const remove = async (t: TaxRate): Promise<void> => {
-    if (await confirm({ title: L(`Remove ${t.name}?`, `Retirer ${t.nameFr || t.name}?`), body: L('New sales will no longer add this tax. Past receipts do not change.', 'Les nouvelles ventes n’ajouteront plus cette taxe. Les anciens reçus ne changent pas.'), yes: L('Remove this tax', 'Retirer cette taxe'), danger: true }))
-      await save({ taxes: settingsNow().taxes.filter((x) => x.id !== t.id) })
-  }
-  return <>
-    <p className="notice warn">{L('Please confirm rates and numbers with your accountant.', 'Veuillez confirmer les taux et les numéros avec votre comptable.')}</p>
-    {taxes.map((t) => <div key={t.id} className="panel stack tight">
-      <div className="settings-taxgrid">
-        <Field label={L('Name (English)', 'Nom (anglais)')}><SavedInput autoFocus={t.id === added} value={t.name} onSave={(v) => { if (v.trim()) return change(t.id, { name: v.trim() }) }} /></Field>
-        <Field label={L('Name (French)', 'Nom (français)')}><SavedInput value={t.nameFr} onSave={(v) => change(t.id, { nameFr: v.trim() })} /></Field>
-        <Field label={L('Rate %', 'Taux %')}><SavedInput inputMode="decimal" value={percent(t.ratePpm)} onSave={(v) => rateOf(t, v)} /></Field>
-      </div>
-      <div className="row">
-        <span className="grow"><Field label={L('Registration number (printed on receipts)', 'Numéro d’inscription (imprimé sur les reçus)')}><SavedInput live value={t.number} onSave={(v) => change(t.id, { number: v.trim() })} /></Field></span>
-        <Button kind="danger" icon={Trash2} className="settings-end" onClick={() => void remove(t)}>{L('Remove', 'Retirer')}</Button>
-      </div>
-    </div>)}
-    <div><Button icon={Plus} onClick={() => void add()}>{L('Add a tax', 'Ajouter une taxe')}</Button></div>
-    <p className="muted small">{L('Each service and product has its own tax boxes. After adding a tax, tick it on the items that need it, in “Services & prices”.', 'Chaque service et produit a ses propres cases de taxes. Après avoir ajouté une taxe, cochez-la sur les articles concernés dans « Services et prix ».')}</p>
   </>
 }

@@ -23,8 +23,9 @@ interface State {
   /** line to scroll to and highlight */ lastLine: ID | null
   lastStaff: ID | null
   category: ID | null
+  /** add-ons waiting for the same answer as the service being asked about */ follow: ID[]
 }
-export const reg = createStore<State>({ ticket: newTicket(), others: [], co: null, paying: false, done: null, askLine: null, lastLine: null, lastStaff: null, category: null })
+export const reg = createStore<State>({ ticket: newTicket(), others: [], co: null, paying: false, done: null, askLine: null, lastLine: null, lastStaff: null, category: null, follow: [] })
 
 /** Lines are frozen as soon as money (or a terminal request) is attached to the ticket. */
 export const isLocked = (co: Checkout | null): boolean => !!co && (co.payments.length > 0 || live(co))
@@ -136,17 +137,26 @@ export function addLine(line: Omit<TicketLine, 'id'>): void {
 }
 export function addItem(item: Item, unitCents: number): void {
   const s = reg.get(), service = item.kind === 'service'
-  const staffId = service ? s.lastStaff : null
+  const team = app.get().staff.filter((x) => x.active)
+  const staffId = service ? s.lastStaff ?? (team.length === 1 ? team[0].id : null) : null
   const ask = service && app.get().settings.sale.askStaffPerLine && !staffId
+  const follows = ask && item.addon && !!s.askLine
   const same = s.ticket.lines.find((l) => l.itemId === item.id && l.unitCents === unitCents && l.staffId === staffId && !l.discount && !l.note)
   const id = same?.id ?? crypto.randomUUID()
   const lines = same ? s.ticket.lines.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l))
     : [...s.ticket.lines, { id, kind: item.kind, itemId: item.id, name: nameOf(item), qty: 1, unitCents, taxIds: item.taxIds, discount: null, staffId, note: '', giftCode: null }]
-  if (change({ lines })) reg.set({ lastLine: id, askLine: ask ? id : null })
+  if (change({ lines })) reg.set({ lastLine: id, askLine: follows ? s.askLine : ask ? id : null, follow: follows ? [...s.follow, id] : [] })
 }
 export function setLineStaff(lineId: ID, staffId: ID | null): void {
-  const lines = reg.get().ticket.lines.map((l) => (l.id === lineId ? { ...l, staffId } : l))
-  if (change({ lines })) reg.set({ askLine: null, lastStaff: staffId ?? reg.get().lastStaff })
+  const s = reg.get(), also = s.askLine === lineId ? s.follow : []
+  const lines = s.ticket.lines.map((l) => (l.id === lineId || also.includes(l.id) ? { ...l, staffId } : l))
+  if (change({ lines })) reg.set({ askLine: null, follow: [], lastStaff: staffId ?? reg.get().lastStaff })
+}
+/** Services and other amounts nobody is named on yet. */
+export const unnamed = (t: Ticket): TicketLine[] => t.lines.filter((l) => !l.staffId && (l.kind === 'service' || l.kind === 'custom'))
+export function nameAll(staffId: ID | null): void {
+  const ids = unnamed(reg.get().ticket).map((l) => l.id)
+  if (staffId && change({ lines: reg.get().ticket.lines.map((l) => (ids.includes(l.id) ? { ...l, staffId } : l)) })) reg.set({ askLine: null, follow: [], lastStaff: staffId })
 }
 export function updateLine(line: TicketLine): void {
   const before = reg.get().ticket.lines.find((l) => l.id === line.id)

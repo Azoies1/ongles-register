@@ -12,6 +12,8 @@ const REJECTED = [400, 401, 403, 404, 422]
 /** integrations.test passes config.lang; elsewhere both languages are shown. */
 const say = (env: AdapterEnv, en: string, fr: string): string => (env.config.lang === 'fr' ? fr : env.config.lang === 'en' ? en : `${en} / ${fr}`)
 
+const currencyOf = (env: AdapterEnv): string => env.config.currency || 'CAD'
+
 /** 25–36 characters, always the same for the same reference. */
 export const idempotencyKey = (reference: string): string =>
   /^[A-Za-z0-9_-]{25,36}$/.test(reference) ? reference : createHash('sha256').update(reference).digest('hex').slice(0, 32)
@@ -66,7 +68,7 @@ export const helcim: TerminalAdapter = {
       res = await request(env, token, `/devices/${encodeURIComponent(device)}/payment/purchase`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey(p.reference) },
-        body: JSON.stringify({ currency: 'CAD', transactionAmount: (p.amountCents + p.tipCents) / 100, invoiceNumber: p.reference })
+        body: JSON.stringify({ currency: currencyOf(env), transactionAmount: (p.amountCents + p.tipCents) / 100, invoiceNumber: p.reference })
       })
     } catch (e) {
       if (neverSent(e)) throw new NotSentError(say(env, 'No internet: the payment was not sent. Type the amount on the terminal, or try again when the internet is back.', 'Pas d’Internet : le paiement n’a pas été envoyé. Tapez le montant sur le terminal ou réessayez quand Internet revient.'))
@@ -101,7 +103,7 @@ export const helcim: TerminalAdapter = {
     const paid = cents(row.amount), sent = p.amountCents + p.tipCents
     const transactionId = String(row.transactionId ?? '')
     if (!Number.isFinite(paid) || !transactionId) throw needsPerson(env, 'Helcim approved something but the details are missing.', 'Helcim a approuvé quelque chose, mais les détails manquent.')
-    if (row.currency && upper(row.currency) !== 'CAD') throw needsPerson(env, 'The approved payment is not in Canadian dollars.', 'Le paiement approuvé n’est pas en dollars canadiens.')
+    if (row.currency && upper(row.currency) !== currencyOf(env)) throw needsPerson(env, `The approved payment is not in ${currencyOf(env)}.`, `Le paiement approuvé n’est pas en ${currencyOf(env)}.`)
     if (paid < sent) throw needsPerson(env, `The terminal approved only ${(paid / 100).toFixed(2)} $, less than the ${(sent / 100).toFixed(2)} $ asked.`, `Le terminal a approuvé seulement ${(paid / 100).toFixed(2)} $ au lieu de ${(sent / 100).toFixed(2)} $.`)
     const tip = paid - p.amountCents
     const stated = row.tipAmount == null || row.tipAmount === '' ? 0 : cents(row.tipAmount)

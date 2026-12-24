@@ -176,7 +176,7 @@
           "name": "Gel X",
           "nameFr": "Gel X",
           "kind": "service",
-          "priceCents": 6500,
+          "priceCents": 6000,
           "priceFrom": true,
           "durationMin": 60,
           "externalId": "ZW4NN7LDVNNXJTJWTQZJRBMW"
@@ -204,32 +204,37 @@
           "nameFr": "Pointe française",
           "kind": "service",
           "priceCents": 1000,
-          "priceFrom": true
+          "priceFrom": true,
+          "addon": true
         },
         {
           "name": "Chrome",
           "nameFr": "Chrome",
           "kind": "service",
           "priceCents": 1000,
-          "priceFrom": true
+          "priceFrom": true,
+          "addon": true
         },
         {
           "name": "Diamond Cateye",
           "nameFr": "Œil de chat diamant",
           "kind": "service",
-          "priceCents": 1500
+          "priceCents": 1500,
+          "addon": true
         },
         {
           "name": "Ombre",
           "nameFr": "Ombré",
           "kind": "service",
-          "priceCents": 1500
+          "priceCents": 1500,
+          "addon": true
         },
         {
           "name": "Nail removal",
           "nameFr": "Retrait des ongles",
           "kind": "service",
-          "priceCents": 2000
+          "priceCents": 2000,
+          "addon": true
         }
       ]
     },
@@ -330,7 +335,8 @@
           "name": "Brazilian",
           "nameFr": "Brésilien",
           "kind": "service",
-          "priceCents": 4000
+          "priceCents": 4000,
+          "addon": true
         },
         {
           "name": "Underarms",
@@ -387,7 +393,7 @@
           "name": "Lash Lift",
           "nameFr": "Rehaussement de cils",
           "kind": "service",
-          "priceCents": 3500,
+          "priceCents": 4000,
           "durationMin": 40,
           "externalId": "CSK6RUSLMLKJDBPSOWTA6JSI"
         }

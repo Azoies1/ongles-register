@@ -7,15 +7,15 @@ import { L } from '@/lib/i18n'
 import { confirm, toast } from '@/ui/overlays'
 import type { ScreenModule } from '../types'
 import { Checkout } from './Checkout'
-import { CustomDialog, CustomerDialog, DiscountDialog, GiftSellDialog, HoldDialog, OpenDayDialog, PriceDialog } from './dialogs'
+import { CustomDialog, CustomerDialog, DiscountDialog, GiftSellDialog, HoldDialog, OpenDayDialog, PriceDialog, WhoDialog } from './dialogs'
 import { Done } from './Done'
 import { LineEditor } from './LineEditor'
 import { Menu } from './Menu'
 import { TicketPanel, type PanelActions } from './TicketPanel'
-import { addItem, discard, flush, isLocked, load, reg } from './state'
+import { addItem, discard, flush, isLocked, load, nameAll, reg, unnamed } from './state'
 import './style.css'
 
-type Open = { kind: 'price'; item: Item } | { kind: 'line'; line: TicketLine } | { kind: 'custom' | 'gift' | 'customer' | 'discount' | 'hold' | 'day' } | null
+type Open = { kind: 'price'; item: Item } | { kind: 'line'; line: TicketLine } | { kind: 'custom' | 'gift' | 'customer' | 'discount' | 'hold' | 'day' | 'who' } | null
 
 function Screen(): JSX.Element {
   const settings = useSettings()
@@ -55,7 +55,9 @@ function Screen(): JSX.Element {
       if (busy.current) return
       busy.current = true
       // wait for the last change to be saved (or refused) before asking for money
-      if (await flush()) reg.set({ paying: true, askLine: null })
+      const s = reg.get()
+      if (settings.sale.askStaffPerLine && !isLocked(s.co) && unnamed(s.ticket).length && app.get().staff.some((x) => x.active)) setOpen({ kind: 'who' })
+      else if (await flush()) reg.set({ paying: true, askLine: null })
       busy.current = false
     })(),
     openDay: () => show('day')
@@ -74,6 +76,7 @@ function Screen(): JSX.Element {
       {open?.kind === 'discount' && <DiscountDialog onClose={close} />}
       {open?.kind === 'hold' && <HoldDialog onClose={close} />}
       {open?.kind === 'day' && <OpenDayDialog onClose={close} />}
+      {open?.kind === 'who' && <WhoDialog onClose={close} onDone={(id) => { nameAll(id); close(); void flush().then((ok) => { if (ok) reg.set({ paying: true, askLine: null }) }) }} />}
       {paying && settings && <Checkout ticketId={ticket.id} />}
       {done && <Done sale={done.sale} changeCents={done.changeCents} />}
     </div>

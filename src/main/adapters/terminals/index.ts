@@ -17,9 +17,9 @@ export const terminals: Record<string, TerminalAdapter> = { manual, helcim }
 
 export function terminalFor(ctx: Ctx, provider: string = ctx.settings().terminal.provider): { adapter: TerminalAdapter; env: AdapterEnv } {
   const id = Object.hasOwn(terminals, provider) ? provider : 'manual'
-  const { terminal, language } = ctx.settings()
+  const { terminal, language, store } = ctx.settings()
   return {
     adapter: terminals[id],
-    env: { config: { ...(terminal.provider === id ? terminal.config : {}), lang: language }, secret: (k) => ctx.secret(`terminal.${id}.${k}`), fetch: globalThis.fetch }
+    env: { config: { ...(terminal.provider === id ? terminal.config : {}), lang: language, currency: store.country === 'US' ? 'USD' : 'CAD' }, secret: (k) => ctx.secret(`terminal.${id}.${k}`), fetch: globalThis.fetch }
   }
 }

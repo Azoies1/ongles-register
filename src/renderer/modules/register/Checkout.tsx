@@ -11,7 +11,7 @@ import { completed, live, reg } from './state'
 export const methodName = (m: PaymentMethod): string =>
   ({ cash: L('Cash', 'Comptant'), card: L('Card', 'Carte'), giftcard: L('Gift card', 'Carte-cadeau'), etransfer: L('E-transfer', 'Virement Interac'), other: L('Other', 'Autre') })[m]
 const icons: Record<PaymentMethod, LucideIcon> = { cash: Banknote, card: CreditCard, giftcard: Gift, etransfer: Smartphone, other: Wallet }
-type Stage = 'tip' | 'customTip' | 'method' | 'split' | PaymentMethod
+type Stage = 'customTip' | 'method' | 'split' | PaymentMethod
 type Pay = { method: PaymentMethod; amountCents: number; tipCents: number; tenderedCents?: number; reference?: string; giftCode?: string }
 
 export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
@@ -39,10 +39,6 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
       const c = await tryIt(call('checkout.get', { ticketId }))
       if (!c) return close()
       put(c)
-      // Ask about the tip first, unless money is already on the ticket.
-      const fresh = !c.payments.length && !live(c) && c.totals.totalCents > 0
-      const base = c.totals.lines.some((t) => t.netCents > 0 && c.ticket.lines.find((l) => l.id === t.lineId)?.kind !== 'giftcard')
-      if (fresh && settings.tips.enabled && base) setStage('tip')
     })()
     // eslint-disable-next-line
   }, [ticketId])
@@ -133,22 +129,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
         <Button big block kind="quiet" onClick={() => setByHand(true)}>{L('Type it on the terminal myself', 'Taper le montant moi-même sur le terminal')}</Button>
       </Center>
     )
-  } else if (stage === 'tip') body = (
-    <Center title={L('Add a tip?', 'Ajouter un pourboire ?')}>
-      <div className="register-tips">
-        {settings.tips.presets.map((p) => {
-          const c = Math.round((baseCents * p) / 100)
-          return <button type="button" key={p} aria-pressed={tip === c} onClick={() => { setTip(c); setStage('method') }}><b>{p}%</b><span className="num">{$(c)}</span></button>
-        })}
-      </div>
-      <div className="cols-2 register-wide">
-        <Button big onClick={() => setStage('customTip')}>{L('Other amount', 'Autre montant')}</Button>
-        <Button big onClick={() => { setTip(0); setStage('method') }}>{L('No tip', 'Sans pourboire')}</Button>
-      </div>
-      {!manual && <p className="muted">{L('For a card, the tip can also be chosen on the terminal.', 'Avec une carte, le pourboire peut aussi être choisi sur le terminal.')}</p>}
-    </Center>
-  )
-  else if (stage === 'customTip') body = <CustomTip initial={tip ?? 0} onDone={(c) => { setTip(c); setStage('method') }} onBack={() => setStage('tip')} />
+  } else if (stage === 'customTip') body = <CustomTip initial={tip ?? 0} onDone={(c) => { setTip(c); setStage('method') }} onBack={() => setStage('method')} />
   else if (stage === 'split') body = <SplitStage due={due} onBack={() => setStage('method')} onPick={(s) => { setSplit(s); setStage('method') }} />
   else if (stage === 'cash') body = <Cash amount={amount} tip={pendingTip} onBack={back} onPay={(tendered) => void pay({ method: 'cash', amountCents: amount, tipCents: pendingTip, tenderedCents: tendered })} />
   else if (stage === 'card' && (manual || byHand)) body = (
@@ -167,17 +148,26 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   else if (stage === 'etransfer' || stage === 'other') body = <Simple method={stage} total={amount + pendingTip} onBack={back} onPay={(reference) => void pay({ method: stage, amountCents: amount, tipCents: pendingTip, reference })} />
   else {
     const gifting = co.ticket.lines.some((l) => l.kind === 'giftcard')
+    const otherTip = pendingTip > 0 && !settings.tips.presets.some((p) => Math.round((baseCents * p) / 100) === pendingTip)
     const methods = (['card', 'cash', 'giftcard', 'etransfer', 'other'] as const).filter((m) => settings.sale.methods[m] && !(m === 'giftcard' && gifting))
     body = (
       <div className="stack register-methods-stage">
         <h3 className="register-stage-title">{L('How is the customer paying?', 'Comment le client paie-t-il ?')}</h3>
         {split && <div className="notice row between"><b>{'parts' in split ? L(`Split: ${$(amount + pendingTip)} now, ${split.parts} payments left`, `Partage : ${$(amount + pendingTip)} maintenant, ${split.parts} paiements restants`) : L(`Next payment: ${$(amount + pendingTip)}`, `Prochain paiement : ${$(amount + pendingTip)}`)}</b><Button onClick={() => setSplit(null)}>{L('Cancel split', 'Annuler le partage')}</Button></div>}
+        {tipsOn && !co.tipCents && (
+          <div className="register-tiprow" role="group" aria-label={L('Tip', 'Pourboire')}>
+            <span>{L('Tip', 'Pourboire')}</span>
+            <button type="button" aria-pressed={!pendingTip} onClick={() => setTip(0)}><b>{L('No tip', 'Aucun')}</b></button>
+            {settings.tips.presets.map((p) => { const c = Math.round((baseCents * p) / 100); return <button type="button" key={p} aria-pressed={pendingTip > 0 && pendingTip === c} onClick={() => setTip(c)}><b>{p}%</b><small className="num">{$(c)}</small></button> })}
+            <button type="button" aria-pressed={otherTip} onClick={() => setStage('customTip')}><b>{L('Other', 'Autre')}</b>{otherTip && <small className="num">{$(pendingTip)}</small>}</button>
+          </div>
+        )}
+        {!manual && tipsOn && !pendingTip && <p className="muted small">{L('For a card, the tip can also be chosen on the terminal.', 'Avec une carte, le pourboire peut aussi être choisi sur le terminal.')}</p>}
         <div className="register-methods">
           {methods.map((m) => { const Icon = icons[m]; return <button type="button" key={m} onClick={() => choose(m)}><Icon size={32} aria-hidden />{methodName(m)}</button> })}
         </div>
         <div className="row wrap">
           <Button big icon={Split} onClick={() => setStage('split')}>{L('Split payment', 'Partager le paiement')}</Button>
-          {tipsOn && !co.tipCents && <Button big kind="quiet" onClick={() => setStage('tip')}>{pendingTip ? L('Change tip', 'Changer le pourboire') : L('Add a tip', 'Ajouter un pourboire')}</Button>}
         </div>
       </div>
     )
@@ -205,7 +195,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
               ))}
             </ul>
           )}
-          {!waiting && <Button block icon={ArrowLeft} onClick={close}>{L('Back to the ticket', 'Retour à la facture')}</Button>}
+          {!waiting && stage === 'method' && <Button block icon={ArrowLeft} onClick={close}>{L('Back to the ticket', 'Retour à la facture')}</Button>}
         </div>
         <div className="register-stage">{body}</div>
       </div>
@@ -214,11 +204,13 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   )
 }
 
+/** After a step changes, keyboard and screen readers continue from its title, not from the top of the page. */
+const focusTitle = (el: HTMLElement | null): void => { if (el && (document.activeElement === document.body || document.activeElement?.classList.contains('modal'))) el.focus() }
 function Center({ title, children, tone, onBack }: { title: string; children?: ReactNode; tone?: 'bad' | 'warn'; onBack?: () => void }): JSX.Element {
   return (
     <div className="register-center">
       {onBack && <Button kind="quiet" icon={ArrowLeft} className="register-back" onClick={onBack}>{L('Back', 'Retour')}</Button>}
-      <h3 className={`register-stage-title ${tone ?? ''}`}>{title}</h3>
+      <h3 className={`register-stage-title ${tone ?? ''}`} tabIndex={-1} ref={focusTitle}>{title}</h3>
       {children}
     </div>
   )
@@ -261,10 +253,10 @@ function Cash({ amount, tip, onPay, onBack }: { amount: number; tip: number; onP
     <div className="register-cash">
       <div className="stack">
         <Button kind="quiet" icon={ArrowLeft} className="register-back" onClick={onBack}>{L('Back', 'Retour')}</Button>
-        <div><span className="muted">{L('Cash to collect', 'Comptant à recevoir')}</span><output className="register-big">{$(need)}</output></div>
-        <div className="register-quick">
-          <Button big aria-pressed={got === need} onClick={() => setGot(need)}>{L('Exact amount', 'Montant exact')}</Button>
-          {bills.map((b) => <Button big key={b} aria-pressed={got === b} onClick={() => setGot(b)}>{$(b)}</Button>)}
+        <div><span className="muted">{L('Cash to collect', 'Comptant à recevoir')}</span><output className="register-big">{$(need)}</output>{need !== amount + tip && <span className="muted">{L(`${$(amount + tip)}, rounded to 5¢ for cash`, `${$(amount + tip)}, arrondi à 5 ¢ pour le comptant`)}</span>}</div>
+        <div className="register-quick" role="group" aria-label={L('What did the customer give?', 'Qu’a donné le client ?')}>
+          <button type="button" onClick={() => onPay(need)}><b>{L('Exact amount', 'Montant exact')}</b><small>{L('No change to give', 'Rien à rendre')}</small></button>
+          {bills.map((b) => <button type="button" key={b} onClick={() => onPay(b)}><b className="num">{$(b)}</b><small className="num">{L(`Change ${$(b - need)}`, `Rendre ${$(b - need)}`)}</small></button>)}
         </div>
         <div className={`register-change ${enough ? 'ready' : ''}`} role="status">
           <span>{!got || enough ? L('Change', 'Monnaie à rendre') : L('Still missing', 'Il manque')}</span>
@@ -272,9 +264,9 @@ function Cash({ amount, tip, onPay, onBack }: { amount: number; tip: number; onP
         </div>
       </div>
       <div className="stack">
-        <span className="muted center">{L('Money received', 'Argent reçu')}</span>
+        <span className="muted center">{L('Or type what you received', 'Ou entrez ce que vous avez reçu')}</span>
         <Keypad value={got} onChange={setGot} onEnter={ok} />
-        <Button big block kind="primary" disabled={!enough} onClick={ok}>{L('Cash received', 'Argent reçu')}</Button>
+        <Button big block kind="primary" disabled={!enough} onClick={ok}>{L('Finish cash sale', 'Terminer la vente comptant')}</Button>
       </div>
     </div>
   )

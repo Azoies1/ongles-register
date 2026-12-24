@@ -9,9 +9,9 @@ export const rolePermissions: Record<Role, Permission[]> = {
 export const can = (role: Role | undefined, p: Permission): boolean => !!role && rolePermissions[role].includes(p)
 /** 'public' = no login needed. 'setup' = only before setup is done. Enforced in the main process. */
 export const channelAccess: Record<Channel, Permission | 'public' | 'setup'> = {
-  'auth.state': 'public', 'auth.login': 'public', 'auth.logout': 'public', 'setup.profiles': 'public', 'setup.complete': 'setup', 'practice.set': 'sell',
+  'auth.state': 'public', 'auth.login': 'public', 'auth.logout': 'public', 'setup.profiles': 'public', 'setup.complete': 'setup', 'setup.importProfile': 'setup', 'profile.export': 'manageSettings', 'practice.set': 'sell',
   'settings.update': 'manageSettings', 'settings.setSecret': 'manageSettings', 'settings.secrets': 'manageSettings', 'settings.adapters': 'manageSettings',
-  'catalog.list': 'sell', 'catalog.saveCategory': 'manageCatalog', 'catalog.saveItem': 'manageCatalog', 'catalog.reorder': 'manageCatalog', 'catalog.adjustStock': 'manageCatalog', 'catalog.importCsv': 'manageCatalog',
+  'catalog.list': 'sell', 'catalog.saveCategory': 'manageCatalog', 'catalog.saveItem': 'manageCatalog', 'catalog.reorder': 'manageCatalog', 'catalog.adjustStock': 'manageCatalog', 'catalog.applyTaxes': 'manageSettings', 'catalog.importCsv': 'manageCatalog',
   'staff.list': 'sell', 'staff.save': 'manageStaff',
   'customers.search': 'sell', 'customers.get': 'sell', 'customers.save': 'sell', 'customers.archive': 'manageCatalog',
   'tickets.list': 'sell', 'tickets.save': 'sell', 'tickets.remove': 'sell',
@@ -23,5 +23,6 @@ export const channelAccess: Record<Channel, Permission | 'public' | 'setup'> = {
   'print.receipt': 'sell', 'print.shift': 'shift', 'print.report': 'viewReports', 'print.test': 'manageSettings', 'printer.discover': 'manageSettings', 'printer.setupUsb': 'manageSettings', 'drawer.open': 'drawer',
   'appointments.list': 'sell', 'appointments.sync': 'sell', 'appointments.toTicket': 'sell', 'integrations.test': 'manageSettings',
   'backup.run': 'manageSettings', 'backup.list': 'manageSettings', 'backup.chooseFolder': 'manageSettings', 'backup.restore': 'manageSettings',
+  'updates.state': 'sell', 'updates.check': 'manageSettings', 'updates.fromFile': 'manageSettings', 'updates.install': 'manageSettings',
   'audit.list': 'manageSettings', 'system.info': 'sell', 'system.quit': 'public'
 }

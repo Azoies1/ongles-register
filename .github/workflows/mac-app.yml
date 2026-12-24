@@ -1,7 +1,7 @@
-# Makes the Mac installer. Run it from the Actions tab, or push a tag like v0.2.0.
+# Makes the Mac app. From the Actions tab: a test build. A pushed tag like v0.3.0 also publishes the update.
 name: Mac app
 on: { workflow_dispatch: {}, push: { tags: ['v*'] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   mac:
     runs-on: macos-latest
@@ -11,8 +11,18 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - if: startsWith(github.ref, 'refs/tags/')
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm run typecheck
       - run: npm run dist:mac
       - run: file node_modules/better-sqlite3/build/Release/better_sqlite3.node | grep x86_64
+      - name: Start the built app once
+        run: |
+          export REGISTER_DATA_DIR="$RUNNER_TEMP/data"; mkdir -p "$REGISTER_DATA_DIR"
+          dist/mac/Register.app/Contents/MacOS/Register & pid=$!
+          sleep 20; kill -0 $pid; test -f "$REGISTER_DATA_DIR/register.db"; kill $pid
       - uses: actions/upload-artifact@v4
         with: { name: Register-mac, path: 'dist/*.dmg', if-no-files-found: error }
+      - if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.dmg --generate-notes

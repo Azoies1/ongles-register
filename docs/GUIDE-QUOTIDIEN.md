@@ -5,7 +5,7 @@
 **Une vente**
 1. Cliquez sur chaque service, puis sur la personne qui l’a fait.
 2. Appuyez sur le gros bouton d’encaissement.
-3. Choisissez le pourboire, puis le mode de paiement.
+3. Touchez un pourboire s’il y en a un, puis le mode de paiement. En comptant, touchez le billet reçu.
    - *Argent* : cliquez sur le billet reçu. L’écran montre la monnaie à rendre.
    - *Carte* : suivez l’écran.
 4. Imprimez le reçu au besoin, puis commencez une nouvelle vente.

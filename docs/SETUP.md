@@ -13,7 +13,7 @@ Electron 32 is the last version that supports Catalina, and it no longer gets se
 1. Get the app: use the `.zip` you were given (double-click it), or on GitHub open **Actions → Mac app → Run workflow** and download **Register-mac** (a `.dmg`).
 2. Drag **Register** into **Applications**.
 3. The first time only: hold **Control**, click Register, choose **Open**, then **Open** again. macOS asks because the app isn't signed with a paid Apple certificate.
-4. Follow the six questions.
+4. Follow the seven steps: language, kind of store, store details, province or state, services and prices, owner, done. Have your price list nearby.
 
 ## 3. Printer and cash drawer (Rongta RP332 + Syson 13")
 
@@ -56,7 +56,17 @@ The register only reads the schedule. Change bookings in Square as usual. Square
 
 The register backs itself up every few hours on the same Mac. That doesn't help if the Mac breaks, so choose a second place in **Settings → Backups**: a USB key that stays plugged in, or an iCloud Drive folder.
 
-## 7. Before opening day
+## 7. Updates
+
+**Settings → Updates**. Nothing is downloaded unless you ask.
+
+- **Get updates automatically** (off by default): new versions download in the background and are installed the next time the register opens, never during the day. A lost connection only pauses the download.
+- **Look for an update**: do it by hand.
+- **Update from a file**: choose the `Register-…-mac.zip` or `Register-…-x64.zip` you were given.
+
+The register must be in the **Applications** folder. A backup is made first, and the previous app is kept in the data folder under `updates/previous.app`. Prices, sales, people and settings are never touched.
+
+## 8. Before opening day
 
 - [ ] Prices checked in **Services & prices**
 - [ ] Taxes and registration numbers checked with your accountant

@@ -2,12 +2,15 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, safeStorage, session } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { extname, join } from 'node:path'
+import { build, repository } from '../../package.json'
 import { AppError, createContext, type Ctx, type Platform, type SecretBox } from './context'
 import { openDb, type DB } from './db'
 import { createRouter } from './router'
 import { PRACTICE_MARKER, seedPractice } from './services/auth'
-import { applyPendingRestore, startBackups } from './services/system'
+import { applyPendingRestore, copyBeforeUpdate, startBackups } from './services/system'
+import { startUpdates, takePending } from './services/updates'
+import { blocked, bundleOf, swapAfterExit, unpack } from './installer'
 import { recoverAttempts } from './services/checkout'
 import { startAppointmentSync } from './services/appointments'
 
@@ -39,13 +42,19 @@ function makePlatform(dataDir: string): Platform {
   return {
     dataDir, secretBox, version: app.getVersion(),
     async saveFile(defaultName, content) {
-      const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: 'CSV', extensions: ['csv'] }] })
+      const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: extname(defaultName).slice(1).toUpperCase(), extensions: [extname(defaultName).slice(1)] }] })
       if (r.canceled || !r.filePath) return null
       try { await writeFile(r.filePath, content, 'utf8') } catch {
         throw new AppError('INVALID', 'The file could not be saved there. Choose another folder.', 'Impossible d’enregistrer le fichier à cet endroit. Choisissez un autre dossier.')
       }
       return r.filePath
     },
+    async chooseFile(ext) {
+      const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: ext.toUpperCase(), extensions: [ext] }] })
+      return r.canceled ? null : (r.filePaths[0] ?? null)
+    },
+    updateSource: repository,
+    installer: { blocked: () => blocked(bundleOf(process.execPath), app.isPackaged), unpack: (zip, dir) => unpack(zip, dir, build.appId) },
     async chooseFolder() {
       const r = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'] })
       return r.canceled ? null : (r.filePaths[0] ?? null)
@@ -166,6 +175,14 @@ function createWindow(): void {
 function start(): void {
   const dataDir = override || join(app.getPath('userData'), 'data')
   mkdirSync(dataDir, { recursive: true })
+  const update = !blocked(bundleOf(process.execPath), app.isPackaged) && takePending(dataDir, app.getVersion())
+  if (update) {
+    try {
+      copyBeforeUpdate(dataDir)
+      swapAfterExit(bundleOf(process.execPath), update.app, join(dataDir, 'updates', 'previous.app'))
+      return app.exit(0) // the new version opens by itself a moment later
+    } catch (e) { console.error('update skipped', e) }
+  }
   applyPendingRestore(dataDir)
   ctx = openStore(dataDir, makePlatform(dataDir))
   if (!ctx) return app.quit()
@@ -187,7 +204,7 @@ function start(): void {
 
   recoverAttempts(ctx).catch((e) => console.error('recover', e))
   // Practice mode has no keys and must never touch the real backups.
-  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startBackups(ctx))
+  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startBackups(ctx), startUpdates(ctx))
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()

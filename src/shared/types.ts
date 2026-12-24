@@ -15,13 +15,14 @@ export interface Category { id: ID; name: string; nameFr: string; color: string;
 export interface Item {
   id: ID; categoryId: ID | null; kind: ItemKind; name: string; nameFr: string
   /** null means "ask for the price at the register". */ priceCents: number | null; /** a starting price ("55+"): the register asks for the final amount */ priceFrom: boolean
+  /** small extra sold with a service ("Chrome"); has its own row of buttons */ addon: boolean
   durationMin: number | null; taxIds: string[]; sku: string | null
   trackStock: boolean; stockQty: number; lowStockAt: number | null
   sort: number; active: boolean; externalId: string | null
 }
 
 /** rate in parts per million: 5% = 50_000, 9.975% = 99_750 */
-export interface TaxRate { id: string; name: string; nameFr: string; ratePpm: number; number: string }
+export interface TaxRate { id: string; name: string; nameFr: string; ratePpm: number; number: string; /** what new items it is ticked on; missing = everything */ on?: ItemKind[] }
 
 export type Discount = { type: 'percent'; /** 0-100 */ value: number; reason: string } | { type: 'amount'; /** cents */ value: number; reason: string }
 
@@ -128,7 +129,7 @@ export type ModuleId = 'register' | 'appointments' | 'customers' | 'sales' | 'gi
 
 export interface Settings {
   setupDone: boolean
-  store: { name: string; address: string; phone: string; website: string; email: string; /** data: URL */ logo: string | null }
+  store: { /** decides the currency */ country: 'CA' | 'US'; name: string; address: string; phone: string; website: string; email: string; /** data: URL */ logo: string | null }
   language: Lang
   appearance: { accent: string; mode: 'light' | 'dark'; textScale: 1 | 1.15 | 1.3; tileSize: 'medium' | 'large' }
   modules: Record<ModuleId, boolean>
@@ -140,13 +141,17 @@ export interface Settings {
   terminal: { provider: string; /** provider specific */ config: Record<string, string> }
   appointments: { provider: string; config: Record<string, string>; syncMinutes: number }
   backup: { folder: string | null; keep: number }
+  /** the owner said yes to automatic updates */ updates: { auto: boolean }
 }
 export type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T
 
 /** A store profile pre-fills setup. See profiles/. */
-export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; durationMin?: number; /** the service's id in the appointment system */ externalId?: string }[] }[] }
+/** province: a code from src/shared/regions.ts (a US state works too) */
+export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: ProfileCategory[] }
+export interface ProfileCategory { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; addon?: boolean; durationMin?: number; /** only when different from the usual taxes */ taxIds?: string[]; /** the service's id in the appointment system */ externalId?: string }[] }
 
 export interface AuditEntry { id: number; at: string; staffName: string; action: string; detail: string }
+export interface UpdateState { version: string; status: 'idle' | 'checking' | 'downloading' | /** seen, but it cannot be installed from here */ 'found' | 'ready'; next: string | null; notes: string; percent: number; error: { code: string; en: string; fr: string } | null; checkedAt: string | null }
 export interface PrintResult { ok: boolean; message: string }
 export interface BackupInfo { path: string; name: string; at: string; bytes: number }
 /** describes the settings form of a terminal/appointment adapter, so the UI is generic */

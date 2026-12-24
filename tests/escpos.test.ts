@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { clean, encode, EscPos, wrap } from '../src/main/adapters/printers/escpos'
 import { receiptBytes, shiftBytes } from '../src/main/adapters/printers/layout'
-import { defaultSettings, merge, provinces } from '../src/shared/defaults'
+import { defaultSettings, merge } from '../src/shared/defaults'
+import { provinces } from '../src/shared/regions'
 import type { Sale, ShiftReport } from '../src/shared/types'
 
 const settings = merge(defaultSettings, { taxes: provinces[0].taxes.map((t) => ({ ...t, number: `REG-${t.id}` })), store: { name: 'Test Salon' }, receipt: { lang: 'both' } })

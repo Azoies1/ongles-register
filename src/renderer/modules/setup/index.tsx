@@ -1,47 +1,55 @@
 /** First-run wizard: one question per step. */
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleCheck, FilePlus2, Store } from 'lucide-react'
-import { provinces } from '@shared/defaults'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, FileInput, FilePlus2, Store } from 'lucide-react'
+import { findRegion, type Country } from '@shared/regions'
 import { rate } from '@shared/format'
-import type { Lang, Profile } from '@shared/types'
+import type { Lang, Profile, ProfileCategory, TaxRate } from '@shared/types'
 import { boot, readableOn } from '@/lib/app'
 import { attempt, call, useCall } from '@/lib/api'
 import { getLang, L, setLang } from '@/lib/i18n'
-import { Button, Field, Input, PinPad } from '@/ui/kit'
+import { Button, Field, Input, PinPad, Toggle } from '@/ui/kit'
 import { Swatches } from '../settings/parts'
+import { RegionPick, TaxAdvice, TaxRow } from '../settings/taxes'
+import { autoLabel } from '../settings/updates'
+import { emptyList, Prices, tidy } from './Prices'
 import './style.css'
 
-const STEPS = 6
+const STEPS = 7
 const paint = (accent: string): void => {
   document.documentElement.style.setProperty('--accent', accent)
   document.documentElement.style.setProperty('--on-accent', readableOn(accent))
 }
 
 export function Setup(): JSX.Element {
-  const { data: profiles } = useCall('setup.profiles', undefined)
+  const { data: profiles, reload } = useCall('setup.profiles', undefined)
   const [step, setStep] = useState(1), [lang, set] = useState<Lang>(getLang()), [busy, setBusy] = useState(false)
   const [profileId, setProfileId] = useState('')
   const [store, setStore] = useState({ name: '', address: '', phone: '', website: '' }), [accent, setAccent] = useState('#0f6b5c')
-  const [province, setProvince] = useState(''), [numbers, setNumbers] = useState<Record<string, string>>({})
+  const [country, setCountry] = useState<Country>('CA'), [region, setRegion] = useState(''), [taxes, setTaxes] = useState<TaxRate[] | null>(null)
+  const [list, setList] = useState<ProfileCategory[]>(emptyList), [auto, setAuto] = useState(false)
   const [owner, setOwner] = useState(''), [pin, setPin] = useState('')
-  const taxes = (provinces.find((p) => p.code === province)?.taxes ?? []).map((t) => ({ ...t, number: (numbers[t.id] ?? '').trim() }))
   const profile = profiles?.find((p) => p.id === profileId)
 
+  const pickRegion = (c: Country, code: string): void => { setCountry(c); setRegion(code); setTaxes(findRegion(code)?.region.taxes ?? null) }
+  const fromFile = async (): Promise<void> => { const p = await attempt(call('setup.importProfile')); if (p) { reload(); choose(p) } }
   const choose = (p: Profile): void => {
     setProfileId(p.id)
     const s = p.settings.store ?? {}
     setStore({ name: s.name ?? '', address: s.address ?? '', phone: s.phone ?? '', website: s.website ?? '' })
-    setProvince(p.province ?? '')
+    pickRegion(p.settings.store?.country ?? findRegion(p.province)?.country ?? 'CA', p.province ?? '')
+    if (p.settings.taxes) setTaxes(p.settings.taxes)
+    setList(p.categories.length ? p.categories : emptyList())
     const colour = p.settings.appearance?.accent ?? '#0f6b5c'
     setAccent(colour); paint(colour)
   }
-  const ready = [true, !!profile, !!store.name.trim(), !!province, !!owner.trim() && !!pin, true][step - 1]
+  const ready = [true, !!profile, !!store.name.trim(), !!taxes, true, !!owner.trim() && !!pin, true][step - 1]
   const finish = async (): Promise<void> => {
     setBusy(true)
     const done = await attempt(call('setup.complete', {
-      profileId, ownerName: owner.trim(), ownerPin: pin, importCatalog: !!profile?.categories.length,
+      profileId, ownerName: owner.trim(), ownerPin: pin, importCatalog: true, categories: tidy(list),
       settings: {
-        language: lang, store: { ...store, name: store.name.trim() }, appearance: { accent }, taxes,
+        language: lang, store: { ...store, country, name: store.name.trim() }, appearance: { accent }, taxes: taxes ?? [], updates: { auto },
+        ...(country === 'US' ? { sale: { cashRounding: false, methods: { etransfer: false } } } : {}),
         receipt: { lang: profile?.settings.receipt?.lang ?? lang }
       }
     }).then(() => true))
@@ -56,7 +64,7 @@ export function Setup(): JSX.Element {
         <div className="setup-bar">{Array.from({ length: STEPS }, (_, i) => <i key={i} className={i < step ? 'on' : ''} />)}</div>
       </header>
       <div className="setup-body">
-        <div className="setup-card" key={step}>
+        <div className={step === 5 ? 'setup-card wide' : 'setup-card'} key={step}>
           {step === 1 && <>
             <h1 className="center">Bienvenue · Welcome</h1>
             <p className="center muted">Choisissez votre langue · Choose your language</p>
@@ -64,6 +72,11 @@ export function Setup(): JSX.Element {
               {(['en', 'fr'] as Lang[]).map((l) => <button type="button" key={l} className="setup-choice" aria-pressed={lang === l} onClick={() => { setLang(l); set(l) }}>
                 <b>{l === 'en' ? 'English' : 'Français'}</b>{lang === l && <CircleCheck size={24} aria-hidden />}
               </button>)}
+            </div>
+            <div className="setup-intro">
+              <h3>{L('This takes about 5 minutes. Good to have nearby:', 'Cela prend environ 5 minutes. À garder à portée :')}</h3>
+              <ul><li>{L('your price list', 'votre liste de prix')}</li><li>{L('your tax registration numbers', 'vos numéros de taxes')}</li></ul>
+              <p className="muted">{L('Not sure about something? Skip it. Everything can be changed later.', 'Un doute? Passez. Tout peut être changé plus tard.')}</p>
             </div>
           </>}
           {step === 2 && <>
@@ -79,6 +92,7 @@ export function Setup(): JSX.Element {
                 </button>
               })}
             </div>
+            <div className="center"><Button icon={FileInput} onClick={() => void fromFile()}>{L('I have a store file', 'J’ai un fichier de commerce')}</Button></div>
           </>}
           {step === 3 && <>
             <h1>{L('Your store', 'Votre commerce')}</h1>
@@ -104,31 +118,30 @@ export function Setup(): JSX.Element {
           </>}
           {step === 4 && <>
             <h1>{L('Where is the store?', 'Où se trouve le commerce?')}</h1>
-            <p className="muted">{L('This sets the sales taxes.', 'Cela détermine les taxes de vente.')}</p>
-            <div className="setup-provinces">
-              {provinces.map((p) => <button type="button" key={p.code} className="setup-choice" aria-pressed={p.code === province} onClick={() => setProvince(p.code)}>{L(p.name, p.nameFr)}</button>)}
-            </div>
-            {province && (taxes.length ? <div className="panel stack tight">
-              {taxes.map((t) => <label key={t.id} className="setup-tax"><b>{L(t.name, t.nameFr)} {rate(t.ratePpm)}</b><Input value={numbers[t.id] ?? ''} placeholder={L('Registration number (optional)', 'Numéro d’inscription (facultatif)')} onChange={(e) => setNumbers({ ...numbers, [t.id]: e.target.value })} /></label>)}
-            </div> : <div className="notice">{L('No tax will be added to sales.', 'Aucune taxe ne sera ajoutée aux ventes.')}</div>)}
-            {province && <p className="notice warn">{L('Please confirm these rates with your accountant. You can change them in Settings.', 'Veuillez confirmer ces taux avec votre comptable. Vous pouvez les changer dans les Réglages.')}</p>}
+            <p className="muted">{L('This sets the currency and the usual sales taxes.', 'Cela détermine la devise et les taxes de vente habituelles.')}</p>
+            <RegionPick country={country} region={region} onPick={pickRegion} />
+            {taxes && !taxes.length && <div className="notice">{L('No sales tax here. Nothing will be added to sales.', 'Aucune taxe de vente ici. Rien ne sera ajouté aux ventes.')}</div>}
+            {taxes?.map((t) => <TaxRow key={`${region}-${t.id}`} tax={t} onChange={(p) => setTaxes((now) => now && now.map((x) => (x.id === t.id ? { ...x, ...p } : x)))} />)}
+            {!!taxes?.length && <TaxAdvice country={country} />}
           </>}
-          {step === 5 && <Owner name={owner} setName={setOwner} pin={pin} setPin={setPin} />}
-          {step === 6 && <>
+          {step === 5 && <Prices list={list} onChange={setList} />}
+          {step === 6 && <Owner name={owner} setName={setOwner} pin={pin} setPin={setPin} />}
+          {step === 7 && <>
             <h1>{L('Ready!', 'C’est prêt!')}</h1>
             <table className="table"><tbody>
               <tr><th>{L('Store', 'Commerce')}</th><td>{store.name}</td></tr>
-              <tr><th>{L('Starting list', 'Liste de départ')}</th><td>{profile?.categories.length ? profile.label : L('Blank', 'Vide')}</td></tr>
-              <tr><th>{L('Taxes', 'Taxes')}</th><td>{taxes.length ? taxes.map((t) => `${L(t.name, t.nameFr)} ${rate(t.ratePpm)}`).join(' + ') : L('None', 'Aucune')}</td></tr>
+              <tr><th>{L('Services and products', 'Services et produits')}</th><td>{tidy(list).reduce((n, c) => n + c.items.length, 0)}</td></tr>
+              <tr><th>{L('Taxes', 'Taxes')}</th><td>{taxes?.length ? taxes.map((t) => `${L(t.name, t.nameFr)} ${rate(t.ratePpm)}`).join(' + ') : L('None', 'Aucune')}</td></tr>
               <tr><th>{L('Owner', 'Propriétaire')}</th><td>{owner}</td></tr>
             </tbody></table>
+            <div className="panel"><Toggle {...autoLabel()} on={auto} onChange={setAuto} /></div>
             <p className="notice">{L('The receipt printer, the card terminal and the appointments are set up later, in Settings. The register works without them.', 'L’imprimante à reçus, le terminal de paiement et les rendez-vous se configurent plus tard, dans les Réglages. La caisse fonctionne sans eux.')}</p>
           </>}
         </div>
       </div>
       <footer>
         {step > 1 ? <Button big icon={ArrowLeft} onClick={() => setStep(step - 1)}>{L('Back', 'Retour')}</Button> : <span />}
-        {step < STEPS
+        {step === 6 && !pin ? <span className="muted setup-hint">{L('Choose a PIN to continue', 'Choisissez un NIP pour continuer')}</span> : step < STEPS
           ? <Button big kind="primary" disabled={!ready} onClick={() => setStep(step + 1)}>{L('Next', 'Suivant')} <ArrowRight size={20} aria-hidden /></Button>
           : <Button big kind="primary" icon={Check} busy={busy} onClick={() => void finish()}>{L('Start using the register', 'Commencer à utiliser la caisse')}</Button>}
       </footer>

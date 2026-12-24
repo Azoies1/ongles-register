@@ -15,6 +15,9 @@ export interface SecretBox { encrypt(s: string): Buffer; decrypt(b: Buffer): str
 export interface Platform {
   dataDir: string; version: string; secretBox: SecretBox
   saveFile(defaultName: string, content: string): Promise<string | null>
+  /** a window to pick one file of this kind */ chooseFile(ext: string): Promise<string | null>
+  /** GitHub owner/name that publishes new versions; from "repository" in package.json */ updateSource: string
+  installer: { blocked(): AppError | null; unpack(zip: string, dir: string): Promise<{ app: string; version: string }> }
   chooseFolder(): Promise<string | null>
   /** close everything and start again */ restart(): void
   quit(): void

@@ -15,6 +15,9 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 - **People**: customers with notes and history; a PIN for each team member; a manager's PIN for refunds and large discounts.
 - **English and French**, light and dark, three text sizes, and a practice mode to train in.
 
+- **Add-ons** always one tap away, given to the same person as the service.
+- **Canada and the United States**: every province, territory and state, with rates you can edit.
+- **Updates** that install from Settings, by themselves only if the owner says yes.
 - **Starting prices** like "55+": the register asks if there is anything extra.
 
 ## When the internet is down
@@ -43,4 +46,4 @@ npm run e2e         # a full day in the real app (needs Playwright; Linux: xvfb-
 npm run dist:mac    # build the Mac installer (on a Mac)
 ```
 
-How to add a screen, a card terminal, an appointment system or a store: **[docs/EXTENDING.md](docs/EXTENDING.md)**.
+How to add a screen, a card terminal, an appointment system or a store: **[docs/EXTENDING.md](docs/EXTENDING.md)**. Your own store, your own changes, and updates: **[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)**.

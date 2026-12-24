@@ -16,3 +16,5 @@
 .catalog-fill{display:grid}.catalog-fill>div{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.375rem 0;border-bottom:1px solid var(--line)}.catalog-fill>div>span:first-child{display:grid}
 .catalog-template{margin:0;padding:.875rem;background:var(--sunken);border-radius:var(--r);font-size:.8125rem;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 @media (max-width:1500px){.catalog{grid-template-columns:13.5rem minmax(0,1fr);gap:1rem}.catalog-cattools{padding-left:0}.catalog-price{width:8rem}}
+
+.catalog-main{max-width:76rem}

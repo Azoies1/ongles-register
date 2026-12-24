@@ -20,7 +20,7 @@ export function Done({ sale, changeCents }: { sale: Sale; changeCents: number })
   }
   const cash = sale.payments.some((p) => p.method === 'cash')
   return (
-    <Modal title={L(`Sale #${sale.number} saved`, `Vente nº ${sale.number} enregistrée`)} onClose={next}>
+    <Modal title={L(`Sale #${sale.number} saved`, `Vente nº ${sale.number} enregistrée`)} onClose={next} onOutside={changeCents ? undefined : next}>
       <div className="register-done">
         <span className="register-check"><Check size={36} aria-hidden /></span>
         {cash ? <><h3>{L('Change to give', 'Monnaie à rendre')}</h3><output className="register-huge">{$(changeCents)}</output></> : <h3 className="register-thanks">{L('Thank you!', 'Merci !')}</h3>}

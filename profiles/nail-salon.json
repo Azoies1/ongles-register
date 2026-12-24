@@ -1,0 +1,317 @@
+{
+  "id": "nail-salon",
+  "label": "Nail & beauty salon",
+  "description": "A common salon menu without prices. Change anything.",
+  "settings": {},
+  "categories": [
+    {
+      "name": "Manicure",
+      "nameFr": "Manucure",
+      "color": "#b8456b",
+      "items": [
+        {
+          "name": "Classic manicure",
+          "nameFr": "Manucure classique",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 30
+        },
+        {
+          "name": "Spa manicure",
+          "nameFr": "Manucure spa",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        },
+        {
+          "name": "French manicure",
+          "nameFr": "Manucure française",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        },
+        {
+          "name": "Gel manicure",
+          "nameFr": "Manucure au gel",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        },
+        {
+          "name": "Kids manicure",
+          "nameFr": "Manucure enfant",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 20
+        }
+      ]
+    },
+    {
+      "name": "Pedicure",
+      "nameFr": "Pédicure",
+      "color": "#2f7d8c",
+      "items": [
+        {
+          "name": "Classic pedicure",
+          "nameFr": "Pédicure classique",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        },
+        {
+          "name": "Spa pedicure",
+          "nameFr": "Pédicure spa",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        },
+        {
+          "name": "Gel pedicure",
+          "nameFr": "Pédicure au gel",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        },
+        {
+          "name": "French pedicure",
+          "nameFr": "Pédicure française",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        }
+      ]
+    },
+    {
+      "name": "Nail extensions",
+      "nameFr": "Pose d’ongles / extensions",
+      "color": "#7a4fb5",
+      "items": [
+        {
+          "name": "Acrylic full set",
+          "nameFr": "Pose complète en acrylique",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 75
+        },
+        {
+          "name": "Acrylic fill",
+          "nameFr": "Remplissage acrylique",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        },
+        {
+          "name": "Gel extensions",
+          "nameFr": "Extensions au gel",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 90
+        },
+        {
+          "name": "Extension fill",
+          "nameFr": "Remplissage d’extensions",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        }
+      ]
+    },
+    {
+      "name": "Gel",
+      "nameFr": "Gel",
+      "color": "#c2612c",
+      "items": [
+        {
+          "name": "Gel polish - hands",
+          "nameFr": "Vernis gel - mains",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 30
+        },
+        {
+          "name": "Gel polish - feet",
+          "nameFr": "Vernis gel - pieds",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 30
+        },
+        {
+          "name": "Builder gel",
+          "nameFr": "Gel de construction",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 60
+        },
+        {
+          "name": "Gel removal",
+          "nameFr": "Retrait du gel",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 20
+        }
+      ]
+    },
+    {
+      "name": "Treatments",
+      "nameFr": "Soins",
+      "color": "#3f8f5b",
+      "items": [
+        {
+          "name": "Paraffin treatment",
+          "nameFr": "Traitement à la paraffine",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        },
+        {
+          "name": "Hand treatment",
+          "nameFr": "Soin des mains",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 20
+        },
+        {
+          "name": "Foot treatment",
+          "nameFr": "Soin des pieds",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 20
+        },
+        {
+          "name": "Callus treatment",
+          "nameFr": "Traitement des callosités",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        }
+      ]
+    },
+    {
+      "name": "Extras",
+      "nameFr": "Extras",
+      "color": "#8a6d1f",
+      "items": [
+        {
+          "name": "Nail art",
+          "nameFr": "Décoration d’ongles",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15,
+          "addon": true
+        },
+        {
+          "name": "Nail repair",
+          "nameFr": "Réparation d’un ongle",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 10,
+          "addon": true
+        },
+        {
+          "name": "French finish",
+          "nameFr": "Fini français",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 10,
+          "addon": true
+        },
+        {
+          "name": "Polish change",
+          "nameFr": "Changement de vernis",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15,
+          "addon": true
+        },
+        {
+          "name": "Removal",
+          "nameFr": "Retrait",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 20,
+          "addon": true
+        }
+      ]
+    },
+    {
+      "name": "Waxing",
+      "nameFr": "Épilation",
+      "color": "#8a5a2b",
+      "items": [
+        {
+          "name": "Eyebrow wax",
+          "nameFr": "Épilation des sourcils",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        },
+        {
+          "name": "Upper lip wax",
+          "nameFr": "Épilation de la lèvre supérieure",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 10
+        },
+        {
+          "name": "Half leg wax",
+          "nameFr": "Épilation demi-jambes",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 30
+        },
+        {
+          "name": "Full leg wax",
+          "nameFr": "Épilation jambes complètes",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 45
+        }
+      ]
+    },
+    {
+      "name": "Ear piercing",
+      "nameFr": "Perçage d’oreilles",
+      "color": "#5b6b7a",
+      "items": [
+        {
+          "name": "Ear piercing",
+          "nameFr": "Perçage d’oreilles",
+          "kind": "service",
+          "priceCents": null,
+          "durationMin": 15
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "nameFr": "Produits",
+      "color": "#4a5d7e",
+      "items": [
+        {
+          "name": "Nail polish",
+          "nameFr": "Vernis à ongles",
+          "kind": "product",
+          "priceCents": null
+        },
+        {
+          "name": "Cuticle oil",
+          "nameFr": "Huile à cuticules",
+          "kind": "product",
+          "priceCents": null
+        },
+        {
+          "name": "Hand cream",
+          "nameFr": "Crème pour les mains",
+          "kind": "product",
+          "priceCents": null
+        },
+        {
+          "name": "Nail file",
+          "nameFr": "Lime à ongles",
+          "kind": "product",
+          "priceCents": null
+        }
+      ]
+    }
+  ]
+}

@@ -14,12 +14,13 @@ import { reportsService } from './services/reports'
 import { printingService } from './services/printing'
 import { appointmentsService } from './services/appointments'
 import { systemService } from './services/system'
+import { updatesService } from './services/updates'
 
 /** Each service owns some channels; TypeScript refuses to build if any channel is missing. */
 export function createHandlers(ctx: Ctx): Handlers {
   return {
     ...authService(ctx), ...catalogService(ctx), ...customersService(ctx), ...ticketsService(ctx), ...checkoutService(ctx), ...salesService(ctx),
-    ...giftcardsService(ctx), ...shiftsService(ctx), ...reportsService(ctx), ...printingService(ctx), ...appointmentsService(ctx), ...systemService(ctx)
+    ...giftcardsService(ctx), ...shiftsService(ctx), ...reportsService(ctx), ...printingService(ctx), ...appointmentsService(ctx), ...systemService(ctx), ...updatesService(ctx)
   }
 }
 /** The single door between screens and data: checks permission, runs the handler, never leaks a raw error. */

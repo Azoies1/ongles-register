@@ -7,7 +7,7 @@ src/renderer   screens                        (modules/ one folder per screen, u
 profiles       one JSON file per store
 ```
 
-**A new store** — Copy `profiles/default.json`. A price of `null` means "ask at the register". No code.
+**A new store** — Set one up in the app and press Settings → Store → **Save the store file**, or copy `profiles/default.json`. See [CUSTOMIZING.md](CUSTOMIZING.md). A price of `null` means "ask at the register". No code.
 
 **A new screen**
 1. Add its id to `ModuleId` in `src/shared/types.ts` and to `modules` in `src/shared/defaults.ts`.
@@ -24,5 +24,6 @@ profiles       one JSON file per store
 ## Before making this public
 
 - Choose a licence (for example MIT) and add `LICENSE`.
+- Set `repository` in `package.json` to the public address, so updates work.
 - Decide whether `profiles/amy-ongles-spa.json` stays.
 - API keys are never in the code: they're encrypted on each computer.

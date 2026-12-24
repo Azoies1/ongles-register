@@ -8,7 +8,8 @@ import { $, L, nameOf } from '@/lib/i18n'
 import { useDebounced } from '@/lib/store'
 import { toast } from '@/ui/overlays'
 import { DiscountPicker } from './DiscountPicker'
-import { addLine, change, hold, reg } from './state'
+import { addLine, change, hold, reg, unnamed } from './state'
+import { StaffPick } from './TicketPanel'
 
 type Close = { onClose: () => void }
 
@@ -167,6 +168,17 @@ export function OpenDayDialog({ onClose }: Close): JSX.Element {
     <Modal title={L('Open the day', 'Ouvrir la journée')} onClose={onClose} size="s" footer={<Button big block kind="primary" busy={busy} onClick={() => void ok()}>{L(`Open with ${$(cents)} in the drawer`, `Ouvrir avec ${$(cents)} dans le tiroir`)}</Button>}>
       <p className="center muted">{L('How much cash is in the drawer right now?', 'Combien d’argent y a-t-il dans le tiroir ?')}</p>
       <Keypad value={cents} onChange={setCents} onEnter={() => void ok()} />
+    </Modal>
+  )
+}
+
+/** Last chance before the money: tips and commission need a name. */
+export function WhoDialog({ onDone, onClose }: Close & { onDone: (staffId: string | null) => void }): JSX.Element {
+  const lines = unnamed(reg.get().ticket)
+  return (
+    <Modal title={lines.length > 1 ? L('Who did these?', 'Qui a fait ces services ?') : L('Who did this?', 'Qui a fait ce service ?')} onClose={onClose}>
+      <p className="muted">{lines.map((l) => l.name).join(' · ')}</p>
+      <StaffPick bare staff={app.get().staff} value={null} onPick={onDone} />
     </Modal>
   )
 }

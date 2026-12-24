@@ -10,7 +10,7 @@ export function Button({ kind = 'plain', big, block, icon: Icon, busy, children,
   return <button type="button" {...p} disabled={disabled || busy} aria-busy={busy} className={cx('btn', kind, big && 'big', block && 'block', !children && 'icon-only', className)}>{Icon && <Icon size={big ? 22 : 18} aria-hidden />}{children && <span>{children}</span>}</button>
 }
 export function Field({ label, help, error, children }: { label: string; help?: ReactNode; error?: string; children: ReactNode }): JSX.Element {
-  return <label className="field"><span className="field-label">{label}</span>{children}{error ? <span className="field-error">{error}</span> : help && <span className="field-help">{help}</span>}</label>
+  return <label className="field"><span className="field-label">{label}</span>{children}{error ? <span className="field-error" role="alert">{error}</span> : help && <span className="field-help">{help}</span>}</label>
 }
 export function Input({ className, ...p }: InputHTMLAttributes<HTMLInputElement>): JSX.Element { return <input {...p} className={cx('input', className)} /> }
 /** Edits cents; null when empty. */
@@ -31,7 +31,7 @@ export function SearchBox({ value, onChange, placeholder, autoFocus }: { value: 
 }
 export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'good' | 'bad' | 'warn' | 'accent'; children: ReactNode }): JSX.Element { return <span className={`badge ${tone}`}>{children}</span> }
 export function Avatar({ name, color, size = 40 }: { name: string; color: string; size?: number }): JSX.Element {
-  return <span className="avatar" aria-hidden style={{ background: color, width: size, height: size, fontSize: size * 0.4 }}>{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+  return <span className="avatar" aria-hidden style={{ background: color, width: size, height: size, fontSize: `max(.75rem, ${size * 0.4}px)` }}>{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
 }
 export function Empty({ icon: Icon, title, children, action }: { icon?: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }): JSX.Element {
   return <div className="empty">{Icon && <Icon size={36} strokeWidth={1.5} aria-hidden />}<h3>{title}</h3>{children && <p>{children}</p>}{action}</div>
@@ -40,7 +40,7 @@ export function Empty({ icon: Icon, title, children, action }: { icon?: LucideIc
 export function Page({ title, actions, children, narrow }: { title: string; actions?: ReactNode; children: ReactNode; narrow?: boolean }): JSX.Element {
   return <section className="page"><header><h1>{title}</h1><div className="row">{actions}</div></header><div className={cx('page-body', narrow && 'narrow')}>{children}</div></section>
 }
-export function Modal({ title, children, footer, onClose, size = 'm' }: { title: string; children: ReactNode; footer?: ReactNode; onClose?: () => void; size?: 's' | 'm' | 'l' }): JSX.Element {
+export function Modal({ title, children, footer, onClose, onOutside, size = 'm' }: { /** a click beside the window */ onOutside?: () => void; title: string; children: ReactNode; footer?: ReactNode; onClose?: () => void; size?: 's' | 'm' | 'l' }): JSX.Element {
   const box = useRef<HTMLDivElement>(null), id = useId(), close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
@@ -59,7 +59,7 @@ export function Modal({ title, children, footer, onClose, size = 'm' }: { title:
     document.addEventListener('keydown', key)
     return () => { document.removeEventListener('keydown', key); before?.focus?.() }
   }, [])
-  return createPortal(<div className="backdrop"><div ref={box} className={`modal ${size}`} role="dialog" aria-modal aria-labelledby={id} tabIndex={-1}><header><h2 id={id}>{title}</h2>{onClose && <Button kind="quiet" icon={X} aria-label={L('Close', 'Fermer')} onClick={onClose} />}</header><div className="modal-body">{children}</div>{footer && <footer>{footer}</footer>}</div></div>, document.body)
+  return createPortal(<div className="backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onOutside?.() }}><div ref={box} className={`modal ${size}`} role="dialog" aria-modal aria-labelledby={id} tabIndex={-1}><header><h2 id={id}>{title}</h2>{onClose && <Button kind="quiet" icon={X} aria-label={L('Close', 'Fermer')} onClick={onClose} />}</header><div className="modal-body">{children}</div>{footer && <footer>{footer}</footer>}</div></div>, document.body)
 }
 function useDigits(on: (k: string) => void): void {
   const ref = useRef(on); ref.current = on

@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { copyFileSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { copyFile, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { lookup } from 'node:dns/promises'
 import { join } from 'node:path'
@@ -80,7 +80,7 @@ async function backup(ctx: Ctx): Promise<BackupInfo> {
 }
 
 const running = new WeakMap<Ctx, Promise<BackupInfo>>()
-function runBackup(ctx: Ctx): Promise<BackupInfo> {
+export function runBackup(ctx: Ctx): Promise<BackupInfo> {
   let job = running.get(ctx)
   if (!job) {
     job = backup(ctx).finally(() => running.delete(ctx))
@@ -102,6 +102,15 @@ export function startBackups(ctx: Ctx): () => void {
   first.unref()
   every.unref()
   return () => { clearTimeout(first); clearInterval(every) }
+}
+
+/** Before an update opens the data for the first time: a complete copy among the backups. */
+export function copyBeforeUpdate(dataDir: string): void {
+  const live = join(dataDir, 'register.db'), dir = join(dataDir, 'backups')
+  if (!existsSync(live)) return
+  mkdirSync(dir, { recursive: true })
+  const db = new Database(live)
+  try { db.prepare('VACUUM INTO ?').run(join(dir, freeName(dir))) } finally { db.close() }
 }
 
 /** Is this a healthy register database that this version can open? */
