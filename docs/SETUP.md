@@ -10,8 +10,8 @@ Electron 32 is the last version that supports Catalina, and it no longer gets se
 
 ## 2. Install
 
-1. On GitHub open **Actions → Mac app → Run workflow**. When it finishes, download **Register-mac**.
-2. Open the `.dmg` and drag **Register** into **Applications**.
+1. Get the app: use the `.zip` you were given (double-click it), or on GitHub open **Actions → Mac app → Run workflow** and download **Register-mac** (a `.dmg`).
+2. Drag **Register** into **Applications**.
 3. The first time only: hold **Control**, click Register, choose **Open**, then **Open** again. macOS asks because the app isn't signed with a paid Apple certificate.
 4. Follow the six questions.
 

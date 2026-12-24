@@ -37,14 +37,27 @@
   "build": {
     "appId": "org.openregister.app",
     "productName": "Register",
-    "files": ["out/**", "profiles/**", "package.json"],
+    "files": [
+      "out/**",
+      "profiles/**",
+      "package.json"
+    ],
     "npmRebuild": false,
     "mac": {
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "category": "public.app-category.business",
       "minimumSystemVersion": "10.15",
       "identity": null,
-      "artifactName": "Register-${version}-${arch}.${ext}"
+      "artifactName": "Register-${version}-${arch}.${ext}",
+      "icon": "build/icon.png"
+    },
+    "publish": null,
+    "linux": {
+      "target": "dir",
+      "icon": "build/icon.png"
     }
   }
 }
