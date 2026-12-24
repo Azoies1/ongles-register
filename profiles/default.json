@@ -1,0 +1,7 @@
+{
+  "id": "default",
+  "label": "Blank store",
+  "description": "Start with an empty catalog and add your own items.",
+  "settings": {},
+  "categories": []
+}

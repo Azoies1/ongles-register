@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+*.db
+*.db-*
+.env*
+.DS_Store
+*.log
+test-results/

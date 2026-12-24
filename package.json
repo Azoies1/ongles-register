@@ -1,0 +1,50 @@
+{
+  "name": "open-register",
+  "productName": "Register",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A friendly, modular, offline-first cash register for salons and small shops.",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node scripts/test.mjs",
+    "e2e": "npm run build && node scripts/e2e.mjs",
+    "postinstall": "node scripts/native.mjs",
+    "dist:mac": "npm run build && electron-builder --mac --x64 --publish never"
+  },
+  "dependencies": {
+    "better-sqlite3": "11.10.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.19.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "4.7.0",
+    "electron": "32.3.3",
+    "electron-builder": "25.1.8",
+    "electron-vite": "2.3.0",
+    "lucide-react": "0.577.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.9.3",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  },
+  "build": {
+    "appId": "org.openregister.app",
+    "productName": "Register",
+    "files": ["out/**", "profiles/**", "package.json"],
+    "npmRebuild": false,
+    "mac": {
+      "target": ["dmg", "zip"],
+      "category": "public.app-category.business",
+      "minimumSystemVersion": "10.15",
+      "identity": null,
+      "artifactName": "Register-${version}-${arch}.${ext}"
+    }
+  }
+}

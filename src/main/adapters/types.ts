@@ -1,0 +1,28 @@
+import type { AdapterInfo, Appointment } from '@shared/types'
+/** Config = non-secret fields; secret(key) reads a saved token. */
+export interface AdapterEnv { config: Record<string, string>; secret(key: string): string | null; fetch: typeof fetch }
+
+export type TerminalOutcome =
+  | { status: 'approved'; transactionId: string; tipCents: number | null; cardLast4: string | null; cardBrand: string | null }
+  | { status: 'declined' | 'cancelled'; message: string }
+  /** no result yet */ | { status: 'waiting' }
+/**
+ * A card terminal. Rules that keep customers from being charged twice:
+ *  - `start` must throw NotSentError ONLY when the request certainly never reached the terminal.
+ *    Any other error or timeout means "unknown" and a person checks the screen.
+ *  - `check` must only report approved for this exact reference AND amount.
+ */
+export interface TerminalAdapter {
+  info: AdapterInfo
+  /** false = the person types the amount on the terminal themselves */ automatic: boolean
+  start(env: AdapterEnv, p: { reference: string; amountCents: number; tipCents: number }): Promise<void>
+  check(env: AdapterEnv, p: { reference: string; amountCents: number; tipCents: number; startedAt: string }): Promise<TerminalOutcome>
+  test(env: AdapterEnv): Promise<string>
+}
+export class NotSentError extends Error {}
+
+export interface AppointmentAdapter {
+  info: AdapterInfo
+  fetchRange(env: AdapterEnv, from: Date, to: Date): Promise<Omit<Appointment, 'ticketId' | 'saleId'>[]>
+  test(env: AdapterEnv): Promise<string>
+}
