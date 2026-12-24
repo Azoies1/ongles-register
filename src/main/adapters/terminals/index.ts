@@ -1,0 +1,25 @@
+import { NotSentError, type AdapterEnv, type TerminalAdapter } from '../types'
+import type { Ctx } from '../../context'
+import { helcim } from './helcim'
+
+export { NeedsPersonError } from './errors'
+
+/** The person types the amount on the terminal, then records the card payment in the register. */
+const manual: TerminalAdapter = {
+  info: { id: 'manual', name: 'Manual / Manuel', fields: [] },
+  automatic: false,
+  start: async () => { throw new NotSentError('The amount is typed on the terminal.') },
+  check: async () => ({ status: 'waiting' }),
+  test: async () => 'Manual terminal: nothing to connect.'
+}
+
+export const terminals: Record<string, TerminalAdapter> = { manual, helcim }
+
+export function terminalFor(ctx: Ctx, provider: string = ctx.settings().terminal.provider): { adapter: TerminalAdapter; env: AdapterEnv } {
+  const id = Object.hasOwn(terminals, provider) ? provider : 'manual'
+  const { terminal, language } = ctx.settings()
+  return {
+    adapter: terminals[id],
+    env: { config: { ...(terminal.provider === id ? terminal.config : {}), lang: language }, secret: (k) => ctx.secret(`terminal.${id}.${k}`), fetch: globalThis.fetch }
+  }
+}
