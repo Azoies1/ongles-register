@@ -205,7 +205,10 @@
           "kind": "service",
           "priceCents": 1000,
           "priceFrom": true,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure & pedicure"
+          ]
         },
         {
           "name": "Chrome",
@@ -213,28 +216,40 @@
           "kind": "service",
           "priceCents": 1000,
           "priceFrom": true,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure & pedicure"
+          ]
         },
         {
           "name": "Diamond Cateye",
           "nameFr": "Œil de chat diamant",
           "kind": "service",
           "priceCents": 1500,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure & pedicure"
+          ]
         },
         {
           "name": "Ombre",
           "nameFr": "Ombré",
           "kind": "service",
           "priceCents": 1500,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure & pedicure"
+          ]
         },
         {
           "name": "Nail removal",
           "nameFr": "Retrait des ongles",
           "kind": "service",
           "priceCents": 2000,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure & pedicure"
+          ]
         }
       ]
     },

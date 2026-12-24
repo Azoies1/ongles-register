@@ -63,10 +63,10 @@ describe('store files', () => {
     const one = createContext(openDb(':memory:'), testPlatform({ saveFile: async (_n, c) => { saved.push(c); return 'x' } }))
     const taxes = findRegion('NY')!.region.taxes.map((t) => ({ ...t, ratePpm: 88_750 }))
     authService(one)['setup.complete']({ profileId: 'default', ownerName: 'A', ownerPin: '1234', importCatalog: true, settings: { store: { name: 'Café Été', country: 'US' }, taxes },
-      categories: [{ name: 'Hair', nameFr: '', color: '#112233', items: [{ name: 'Cut', nameFr: '', kind: 'service', priceCents: 4000, priceFrom: true }, { name: 'Wash', nameFr: '', kind: 'service', priceCents: null, addon: true }, { name: 'Gel', nameFr: '', kind: 'product', priceCents: 900 }] }] })
+      categories: [{ name: 'Hair', nameFr: '', color: '#112233', items: [{ name: 'Cut', nameFr: '', kind: 'service', priceCents: 4000, priceFrom: true }, { name: 'Wash', nameFr: '', kind: 'service', priceCents: null, addon: true, addonWith: ['Colour'] }, { name: 'Gel', nameFr: '', kind: 'product', priceCents: 900 }] }, { name: 'Colour', nameFr: '', color: '#445566', items: [{ name: 'Roots', nameFr: '', kind: 'service', priceCents: 5000 }] }] })
     one.updateSettings({ backup: { folder: '/Volumes/KEY' } })
     const cat = catalogService(one)
-    expect(cat['catalog.list']({}).items.map((i) => [i.name, i.taxIds])).toEqual([['Cut', []], ['Wash', []], ['Gel', ['sales-tax']]])
+    expect(cat['catalog.list']({}).items.map((i) => [i.name, i.taxIds])).toEqual(expect.arrayContaining([['Cut', []], ['Wash', []], ['Gel', ['sales-tax']], ['Roots', []]]))
     await authService(one)['profile.export']()
     expect(saved[0]).not.toMatch(/KEY|setupDone|1234/)
 

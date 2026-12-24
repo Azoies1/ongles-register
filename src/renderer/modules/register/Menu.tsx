@@ -1,5 +1,6 @@
+import { flushSync } from 'react-dom'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { Gift, Plus } from 'lucide-react'
+import { ChevronDown, Gift, Plus, Search } from 'lucide-react'
 import type { Category, Item } from '@shared/types'
 import { Avatar, Button, Empty, SearchBox } from '@/ui/kit'
 import { app, go, useCan, useSettings } from '@/lib/app'
@@ -25,18 +26,43 @@ const Grid = memo(function Grid({ items, onPick, lang }: { items: Item[]; onPick
   )
 })
 
-/** Who the next services are for. Right above the services, so the answer is a short move from the question. */
+/** Appears only while the register needs a name, and below the services so that no button moves under the hand. */
 function Who(): JSX.Element | null {
   const staff = app.use((s) => s.staff).filter((s) => s.active)
-  const { askLine, lastStaff, ticket } = reg.use((s) => s)
-  if (staff.length < 2) return null
+  const { askLine, ticket } = reg.use((s) => s)
   const asked = ticket.lines.find((l) => l.id === askLine)
+  if (!asked) return null
   return (
-    <div className={`register-whorow ${asked ? 'asking' : ''}`} role="group" aria-labelledby="register-whorow">
-      <span id="register-whorow" role="status">{asked ? L('Who did this?', 'Qui l’a fait ?') : L('Done by', 'Fait par')}</span>
-      <div>{staff.map((p) => (
-        <button type="button" key={p.id} aria-pressed={!asked && p.id === lastStaff} onClick={() => (asked ? setLineStaff(asked.id, p.id) : reg.set({ lastStaff: p.id }))}><Avatar name={p.name} color={p.color} size={32} />{p.name}</button>
-      ))}</div>
+    <div className="register-whorow" role="group" aria-labelledby="register-whorow">
+      <span id="register-whorow" role="status">{L('Who did this?', 'Qui l’a fait ?')}</span>
+      <div>{staff.map((p) => <button type="button" key={p.id} onClick={() => setLineStaff(asked.id, p.id)}><Avatar name={p.name} color={p.color} size={32} />{p.name}</button>)}</div>
+    </div>
+  )
+}
+
+/** With more than five categories, the first four stay in sight and the rest fold away. Their order is set in Services & prices. */
+const IN_SIGHT = 4
+function Tabs({ cats, current, onSearch }: { cats: Category[]; current: string | undefined; onSearch: () => void }): JSX.Element {
+  const [open, setOpen] = useState(false), more = useRef<HTMLDivElement>(null)
+  const folds = cats.length > IN_SIGHT + 1, rest = folds ? cats.slice(IN_SIGHT) : [], inside = rest.find((c) => c.id === current)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: PointerEvent): void => { if (!more.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', out)
+    return () => document.removeEventListener('pointerdown', out)
+  }, [open])
+  const pick = (id: string): void => { reg.set({ category: id }); if (open) { setOpen(false); more.current?.querySelector('button')?.focus() } }
+  const tab = (c: Category): JSX.Element => <button type="button" key={c.id} aria-pressed={c.id === current} onClick={() => pick(c.id)}><i className="register-dot" aria-hidden style={{ background: c.color }} />{nameOf(c)}</button>
+  return (
+    <div className="register-tabs" role="group" aria-label={L('Categories', 'Catégories')}>
+      {(folds ? cats.slice(0, IN_SIGHT) : cats).map(tab)}
+      {folds && (
+        <div className="register-more" ref={more} onKeyDown={(e) => { if (e.key === 'Escape' && open) { setOpen(false); more.current?.querySelector('button')?.focus() } }}>
+          <button type="button" aria-expanded={open} aria-pressed={!!inside} onClick={() => setOpen(!open)}>{inside ? <><i className="register-dot" aria-hidden style={{ background: inside.color }} />{nameOf(inside)}</> : L('More', 'Plus')}<ChevronDown size={18} aria-hidden /></button>
+          {open && <div>{rest.map(tab)}</div>}
+        </div>
+      )}
+      <button type="button" className="register-find" aria-label={L('Search', 'Chercher')} title={L('Search, or just start typing', 'Chercher, ou commencez à taper')} onClick={onSearch}><Search size={20} aria-hidden /></button>
     </div>
   )
 }
@@ -61,15 +87,23 @@ export function Menu({ categories, items, loaded, onPick, onCustom, onGift }: { 
     return sorted.filter((i) => !i.addon && (current === NONE ? !categories.some((c) => c.active && c.id === i.categoryId) : i.categoryId === current))
   }, [items, categories, query, current])
 
-  // One tap away whatever the category; those of the open category come first.
-  const addons = useMemo(() => items.filter((i) => i.addon).sort((a, b) => Number(b.categoryId === current) - Number(a.categoryId === current) || a.sort - b.sort), [items, current])
+  // Offered with what is on the ticket. In their own category they are always there, because some are also sold alone.
+  const lines = reg.use((s) => s.ticket.lines)
+  const addons = useMemo(() => {
+    const sold = new Set(lines.map((l) => items.find((i) => i.id === l.itemId)).filter((i) => i && !i.addon).map((i) => i!.categoryId))
+    return items.filter((i) => i.addon && (i.categoryId === current || sold.has(i.categoryId) || i.addonWith.some((c) => sold.has(c)))).sort((a, b) => a.sort - b.sort)
+  }, [items, lines, current])
 
-  // Typing anywhere (a barcode scanner too) goes to the search box.
+  const [searching, setSearching] = useState(false)
+  const find = (): void => { flushSync(() => setSearching(true)); box.current?.querySelector('input')?.focus() }
+  const endSearch = (): void => { setQuery(''); setSearching(false) }
+  const choose = (i: Item): void => { if (searching) endSearch(); onPick(i) }
+  // Typing anywhere (a barcode scanner too) opens the search box; the first letter lands in it.
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
       if (e.key.length !== 1 || e.key === ' ' || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('.modal')) return
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      box.current?.querySelector('input')?.focus()
+      find()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -79,40 +113,31 @@ export function Menu({ categories, items, loaded, onPick, onCustom, onGift }: { 
     const q = query.trim().toLowerCase()
     if (!q) return
     const hit = items.find((i) => i.sku?.toLowerCase() === q) ?? shown[0]
-    if (hit) { setQuery(''); onPick(hit) }
+    if (hit) choose(hit)
   }
   return (
     <section className="register-menu" aria-label={L('Services and products', 'Services et produits')}>
-      <div ref={box} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); enter() } if (e.key === 'Escape') setQuery('') }}>
-        <SearchBox value={query} onChange={setQuery} placeholder={L('Search or scan', 'Chercher ou balayer')} />
-      </div>
-      {!query && (
-        <div className="register-tabs" role="group" aria-label={L('Categories', 'Catégories')}>
-          {cats.map((c) => (
-            <button type="button" key={c.id} aria-pressed={c.id === current} onClick={() => reg.set({ category: c.id })}>
-              <i className="register-dot" aria-hidden style={{ background: c.color }} />{nameOf(c)}
-            </button>
-          ))}
+      {searching ? (
+        <div ref={box} onBlur={(e) => { if (!query && !e.currentTarget.contains(e.relatedTarget)) endSearch() }} onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); enter() } if (e.key === 'Escape') endSearch() }}>
+          <SearchBox value={query} onChange={setQuery} placeholder={L('Search or scan', 'Chercher ou balayer')} />
         </div>
-      )}
-      {settings.sale.askStaffPerLine && <Who />}
+      ) : <Tabs cats={cats} current={current} onSearch={find} />}
       <div className="register-scroll">
-        <Grid items={shown} onPick={onPick} lang={settings.language} />
+        <Grid items={shown} onPick={choose} lang={settings.language} />
         {loaded && !shown.length && (query
           ? <Empty title={L('Nothing found', 'Aucun résultat')}>{L('Check the spelling, or use “Other amount” below.', 'Vérifiez l’orthographe, ou utilisez « Autre montant » ci-dessous.')}</Empty>
           : <Empty title={L('No services or products yet', 'Aucun service ni produit')} action={manage && settings.modules.catalog ? <Button big kind="primary" onClick={() => go('catalog')}>{L('Add services', 'Ajouter des services')}</Button> : undefined}>{L('They will appear here as buttons.', 'Ils apparaîtront ici sous forme de boutons.')}</Empty>)}
       </div>
-      {!query && addons.length > 0 && (
+      {settings.sale.askStaffPerLine && <Who />}
+      {!searching && addons.length > 0 && (
         <div className="register-addons" role="group" aria-labelledby="register-addons">
-          <h3 id="register-addons">{L('Add-ons', 'Suppléments')}</h3>
-          <div>{addons.map((i) => (
-            <button type="button" key={i.id} onClick={() => onPick(i)}><Plus size={18} aria-hidden /><span>{nameOf(i)}</span>{i.priceCents !== null && <b className="num">{$(i.priceCents)}{i.priceFrom && '+'}</b>}</button>
-          ))}</div>
+          <span id="register-addons">{L('Add', 'Ajouter')}</span>
+          {addons.map((i) => <button type="button" key={i.id} onClick={() => onPick(i)}>{nameOf(i)}{i.priceCents !== null && <small className="num">{$(i.priceCents).replace(/[.,]00/, '')}{i.priceFrom && '+'}</small>}</button>)}
         </div>
       )}
       <div className="register-extras">
-        <Button big icon={Plus} onClick={onCustom}>{L('Other amount', 'Autre montant')}</Button>
-        <Button big icon={Gift} onClick={onGift}>{L('Sell a gift card', 'Vendre une carte-cadeau')}</Button>
+        <Button kind="quiet" icon={Plus} onClick={onCustom}>{L('Other amount', 'Autre montant')}</Button>
+        <Button kind="quiet" icon={Gift} onClick={onGift}>{L('Sell a gift card', 'Vendre une carte-cadeau')}</Button>
       </div>
     </section>
   )

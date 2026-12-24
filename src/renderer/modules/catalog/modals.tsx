@@ -34,7 +34,7 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
   const { taxes } = useSettings()
   const [f, setF] = useState({
     name: item?.name ?? '', nameFr: item?.nameFr ?? '', kind: item?.kind ?? ('service' as ItemKind), categoryId: item ? item.categoryId : defaultCategory,
-    priceCents: item?.priceCents ?? null, priceFrom: item?.priceFrom ?? false, addon: item?.addon ?? false, duration: item?.durationMin?.toString() ?? '', taxIds: item?.taxIds ?? taxesFor(taxes, 'service'), sku: item?.sku ?? '',
+    priceCents: item?.priceCents ?? null, priceFrom: item?.priceFrom ?? false, addon: item?.addon ?? false, addonWith: item?.addonWith ?? [], duration: item?.durationMin?.toString() ?? '', taxIds: item?.taxIds ?? taxesFor(taxes, 'service'), sku: item?.sku ?? '',
     trackStock: item?.trackStock ?? false, stockQty: String(item?.stockQty ?? 0), low: item?.lowStockAt?.toString() ?? ''
   })
   const [qty, setQty] = useState(item?.stockQty ?? 0), [adjust, setAdjust] = useState(false), [busy, setBusy] = useState(false)
@@ -43,7 +43,7 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
   const save = async (): Promise<void> => {
     setBusy(true)
     const out = await attempt(call('catalog.saveItem', {
-      id: item?.id, name: f.name.trim() || f.nameFr.trim(), nameFr: f.nameFr.trim(), kind: f.kind, categoryId: f.categoryId || null, priceCents: f.priceCents, priceFrom: f.priceFrom, addon: f.addon,
+      id: item?.id, name: f.name.trim() || f.nameFr.trim(), nameFr: f.nameFr.trim(), kind: f.kind, categoryId: f.categoryId || null, priceCents: f.priceCents, priceFrom: f.priceFrom, addon: f.addon, addonWith: f.addon ? f.addonWith : [],
       durationMin: f.kind === 'service' ? whole(f.duration) : null, taxIds: f.taxIds, sku: f.sku.trim() || null,
       trackStock: f.kind === 'product' && f.trackStock, lowStockAt: f.kind === 'product' && f.trackStock ? whole(f.low) : null,
       ...(item ? {} : { stockQty: f.kind === 'product' && f.trackStock ? Number(f.stockQty || 0) : 0 })
@@ -73,7 +73,10 @@ export function ItemModal({ item, categories, defaultCategory, close, saved, fli
       <Field label={L('Code or barcode (optional)', 'Code ou code-barres (facultatif)')}><Input value={f.sku} onChange={(e) => set({ sku: e.target.value })} /></Field>
     </div>
       {f.priceCents !== null && <Toggle label={L('This is a starting price', 'C’est un prix de départ')} help={L('Shown with a +. The register asks for the final price each time.', 'Affiché avec un +. La caisse demande le prix final à chaque fois.')} on={f.priceFrom} onChange={(priceFrom) => set({ priceFrom })} />}
-    <Toggle label={L('This is an add-on', 'C’est un supplément')} help={L('Its button is in the “Add-ons” row, always in reach, and it goes to the same person as the service.', 'Son bouton est dans la rangée « Suppléments », toujours à portée, et il va à la même personne que le service.')} on={f.addon} onChange={(addon) => set({ addon })} />
+    <Toggle label={L('This is an add-on', 'C’est un supplément')} help={L('Offered under the services after one is chosen, and given to the same person.', 'Offert sous les services quand on en a choisi un, et attribué à la même personne.')} on={f.addon} onChange={(addon) => set({ addon })} />
+    {f.addon && <div className="field"><span className="field-label">{L('Offer it with (besides its own category)', 'L’offrir avec (en plus de sa catégorie)')}</span><div className="row wrap">
+      {categories.filter((c) => c.id !== f.categoryId).map((c) => <label key={c.id} className="check-label"><input type="checkbox" className="check" checked={f.addonWith.includes(c.id)} onChange={(e) => set({ addonWith: e.target.checked ? [...f.addonWith, c.id] : f.addonWith.filter((x) => x !== c.id) })} />{nameOf(c)}</label>)}
+    </div></div>}
     {f.kind === 'product' && <>
       <Toggle label={L('Count the stock', 'Compter le stock')} help={L('The number goes down with each sale.', 'Le nombre diminue à chaque vente.')} on={f.trackStock} onChange={(trackStock) => set({ trackStock })} />
       {f.trackStock && <div className="cols-2">

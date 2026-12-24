@@ -197,7 +197,13 @@
           "kind": "service",
           "priceCents": null,
           "durationMin": 15,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure",
+            "Pedicure",
+            "Nail extensions",
+            "Gel"
+          ]
         },
         {
           "name": "Nail repair",
@@ -205,7 +211,13 @@
           "kind": "service",
           "priceCents": null,
           "durationMin": 10,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure",
+            "Pedicure",
+            "Nail extensions",
+            "Gel"
+          ]
         },
         {
           "name": "French finish",
@@ -213,7 +225,13 @@
           "kind": "service",
           "priceCents": null,
           "durationMin": 10,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure",
+            "Pedicure",
+            "Nail extensions",
+            "Gel"
+          ]
         },
         {
           "name": "Polish change",
@@ -221,7 +239,13 @@
           "kind": "service",
           "priceCents": null,
           "durationMin": 15,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure",
+            "Pedicure",
+            "Nail extensions",
+            "Gel"
+          ]
         },
         {
           "name": "Removal",
@@ -229,7 +253,13 @@
           "kind": "service",
           "priceCents": null,
           "durationMin": 20,
-          "addon": true
+          "addon": true,
+          "addonWith": [
+            "Manicure",
+            "Pedicure",
+            "Nail extensions",
+            "Gel"
+          ]
         }
       ]
     },

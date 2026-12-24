@@ -45,7 +45,8 @@ CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 
 CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'the log is permanent'); END;
 `,
 `ALTER TABLE items ADD COLUMN price_from INTEGER NOT NULL DEFAULT 0;`,
-`ALTER TABLE items ADD COLUMN addon INTEGER NOT NULL DEFAULT 0;`
+`ALTER TABLE items ADD COLUMN addon INTEGER NOT NULL DEFAULT 0;`,
+`ALTER TABLE items ADD COLUMN addon_with TEXT NOT NULL DEFAULT '[]';`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number

@@ -15,7 +15,7 @@ export interface Category { id: ID; name: string; nameFr: string; color: string;
 export interface Item {
   id: ID; categoryId: ID | null; kind: ItemKind; name: string; nameFr: string
   /** null means "ask for the price at the register". */ priceCents: number | null; /** a starting price ("55+"): the register asks for the final amount */ priceFrom: boolean
-  /** small extra sold with a service ("Chrome"); has its own row of buttons */ addon: boolean
+  /** small extra sold with a service ("Chrome"); has its own row of buttons */ addon: boolean; /** categories it is offered with, besides its own */ addonWith: ID[]
   durationMin: number | null; taxIds: string[]; sku: string | null
   trackStock: boolean; stockQty: number; lowStockAt: number | null
   sort: number; active: boolean; externalId: string | null
@@ -148,7 +148,7 @@ export type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K i
 /** A store profile pre-fills setup. See profiles/. */
 /** province: a code from src/shared/regions.ts (a US state works too) */
 export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: ProfileCategory[] }
-export interface ProfileCategory { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; addon?: boolean; durationMin?: number; /** only when different from the usual taxes */ taxIds?: string[]; /** the service's id in the appointment system */ externalId?: string }[] }
+export interface ProfileCategory { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; addon?: boolean; /** category names */ addonWith?: string[]; durationMin?: number; /** only when different from the usual taxes */ taxIds?: string[]; /** the service's id in the appointment system */ externalId?: string }[] }
 
 export interface AuditEntry { id: number; at: string; staffName: string; action: string; detail: string }
 export interface UpdateState { version: string; status: 'idle' | 'checking' | 'downloading' | /** seen, but it cannot be installed from here */ 'found' | 'ready'; next: string | null; notes: string; percent: number; error: { code: string; en: string; fr: string } | null; checkedAt: string | null }

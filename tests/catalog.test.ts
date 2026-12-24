@@ -71,3 +71,13 @@ it('upgrades data made by the first version', async () => {
   migrate(db)
   expect(db.prepare('SELECT price_cents, price_from FROM items').get()).toEqual({ price_cents: 2500, price_from: 0 })
 })
+
+it('imports add-ons with the categories they go with', async () => {
+  const { catalogService } = await import('../src/main/services/catalog')
+  const { testCtx } = await import('./helpers')
+  const s = catalogService(testCtx())
+  s['catalog.importCsv']({ csv: 'category,name,addon\nNails,Chrome,Hands|Feet\nWax,Brazilian,yes\nHands,Manicure,no' })
+  const { items, categories } = s['catalog.list']({}), by = (n: string) => items.find((i) => i.name === n)!
+  expect(by('Chrome').addonWith.map((id) => categories.find((c) => c.id === id)?.name)).toEqual(['Hands', 'Feet'])
+  expect([by('Brazilian').addon, by('Brazilian').addonWith, by('Manicure').addon]).toEqual([true, [], false])
+})
