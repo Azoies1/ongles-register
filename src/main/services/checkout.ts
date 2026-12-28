@@ -12,8 +12,8 @@ import { requireShift } from './shifts'
 import { loadSale, loadPayments } from './sales'
 import { kickDrawer, printReceipt } from './printing'
 
-export interface Timing { intervalMs: number; timeoutMs: number; practiceMs: number; lingerMs: number; recheckMs: number }
-const defaultTiming: Timing = { intervalMs: 2500, timeoutMs: 180_000, practiceMs: 1500, lingerMs: 20_000, recheckMs: 6000 }
+export interface Timing { intervalMs: number; timeoutMs: number; practiceMs: number; lingerMs: number; recheckMs: number; lostMs: number }
+const defaultTiming: Timing = { intervalMs: 2500, timeoutMs: 180_000, practiceMs: 1500, lingerMs: 20_000, recheckMs: 6000, lostMs: 20_000 }
 /** How far back an earlier try on the same bill is asked about before charging again. */
 const RECHECK_WINDOW_MS = 30 * 60_000
 
@@ -40,7 +40,6 @@ const say = (ctx: Ctx, en: string, fr: string): string => (ctx.settings().langua
 function setStatus(ctx: Ctx, id: string, status: AttemptStatus, message: string): void {
   ctx.db.prepare('UPDATE terminal_attempts SET status = ?, message = ?, updated_at = ? WHERE id = ?').run(status, message, ctx.now(), id)
 }
-const unknownMessage = (ctx: Ctx): string => say(ctx, 'We lost contact with the terminal. Read its screen, then choose Approved or Declined.', 'Contact perdu avec le terminal. Lisez son écran, puis choisissez Approuvé ou Refusé.')
 
 /** One transaction: the attempt is approved and its payment exists, or neither. attempt_id is unique. */
 function approve(ctx: Ctx, id: string, got: { tipCents: number | null; transactionId: string | null; cardLast4: string | null; cardBrand: string | null }, revive = false): boolean {
@@ -75,6 +74,7 @@ function applyOutcome(ctx: Ctx, id: string, outcome: TerminalOutcome): void {
     if (a.message === message) return
     setStatus(ctx, id, a.status, message)
     ctx.audit('terminal.conflict', `${a.reference} ${money(a.amount_cents + a.tip_cents)}: recorded ${a.status}, provider says ${outcome.status}`)
+    ctx.emit('terminalWarning', message)
   }
   emitAttempt(ctx, id)
 }
@@ -88,15 +88,22 @@ function needsPerson(ctx: Ctx, id: string, message: string): void {
   emitAttempt(ctx, id)
 }
 
-/** A late approval of a declined try is recorded only if nothing else happened on that bill since. */
+/** A late approval of a try written off (declined, or cancelled by hand) is recorded only if nothing else happened on that bill since. */
 function lateApproval(ctx: Ctx, a: AttemptRow, outcome: Extract<TerminalOutcome, { status: 'approved' }>): void {
   const untouched = findTicket(ctx, a.ticket_id)?.status === 'open' &&
     !ctx.db.prepare('SELECT 1 FROM payments WHERE ticket_id = ? AND (voided_at IS NULL OR created_at >= ?)').get(a.ticket_id, a.created_at) &&
     !ctx.db.prepare('SELECT 1 FROM terminal_attempts WHERE ticket_id = ? AND rowid > (SELECT rowid FROM terminal_attempts WHERE id = ?)').get(a.ticket_id, a.id)
   if (!untouched) return applyOutcome(ctx, a.id, outcome)
   if (!approve(ctx, a.id, outcome, true)) return
-  ctx.audit('terminal.late_approval', `${a.reference} ${money(a.amount_cents + a.tip_cents)}: approved after a decline, payment recorded`)
+  ctx.audit('terminal.late_approval', `${a.reference} ${money(a.amount_cents + a.tip_cents)}: approved after it was ${a.status}, payment recorded`)
   emitAttempt(ctx, a.id)
+}
+
+/** Apply a final answer, whatever a person decided in the meantime. */
+function settle(ctx: Ctx, id: string, outcome: TerminalOutcome): void {
+  const a = attemptRow(ctx, id)
+  if (a && outcome.status === 'approved' && (a.status === 'declined' || a.status === 'cancelled')) lateApproval(ctx, a, outcome)
+  else applyOutcome(ctx, id, outcome)
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => { setTimeout(r, ms).unref() })
@@ -117,24 +124,38 @@ export async function watchAttempt(ctx: Ctx, attemptId: string, timing: Partial<
   watching.add(attemptId)
   try {
     const end = Date.now() + t.timeoutMs
+    let failingSince = 0, lost = false
     while (Date.now() < end) {
       await sleep(ctx.practice ? t.practiceMs : t.intervalMs)
       if (!ctx.db.open) return
       const a = attemptRow(ctx, attemptId)
-      if (!a || a.status === 'failed') return
+      if (!a || a.status === 'failed' || (ctx.practice && !isLive(a.status))) return
       let outcome: TerminalOutcome
       try { outcome = await checkOnce(ctx, a) } catch (e) {
         if (e instanceof NeedsPersonError) { if (ctx.db.open) needsPerson(ctx, attemptId, e.message); return }
-        continue // weak internet: try again
+        // Weak internet: try again. If it lasts, say so, and keep asking.
+        failingSince ||= Date.now()
+        if (ctx.db.open && !lost && Date.now() - failingSince >= t.lostMs && attemptRow(ctx, attemptId)?.status === 'waiting') {
+          lost = true
+          setStatus(ctx, attemptId, 'unknown', '')
+          ctx.audit('terminal.attention', `${a.reference} ${money(a.amount_cents + a.tip_cents)}: no contact, ${e instanceof Error ? e.message : String(e)}`)
+          emitAttempt(ctx, attemptId)
+        }
+        continue
       }
       if (!ctx.db.open) return
-      applyOutcome(ctx, attemptId, outcome)
-      if (outcome.status === 'waiting') continue
+      failingSince = 0
+      if (outcome.status === 'waiting') {
+        if (lost && attemptRow(ctx, attemptId)?.status === 'unknown') { setStatus(ctx, attemptId, 'waiting', ''); emitAttempt(ctx, attemptId) }
+        lost = false
+        continue
+      }
+      settle(ctx, attemptId, outcome)
       if (outcome.status !== 'approved' && memory(ctx).declined.has(attemptId)) await linger(ctx, attemptId, t)
       return
     }
     if (attemptRow(ctx, attemptId)?.status === 'waiting') {
-      setStatus(ctx, attemptId, 'unknown', unknownMessage(ctx))
+      setStatus(ctx, attemptId, 'unknown', '')
       emitAttempt(ctx, attemptId)
     }
   } finally { watching.delete(attemptId) }
@@ -206,7 +227,7 @@ async function runAttempt(ctx: Ctx, id: string, timing: Partial<Timing>): Promis
     } catch (e) {
       const detail = e instanceof Error ? e.message : String(e)
       if (e instanceof NotSentError) { status = 'failed'; message = detail }
-      else { status = 'unknown'; message = unknownMessage(ctx) }
+      else status = 'unknown'
     }
   }
   if (!ctx.db.open) return
@@ -217,7 +238,7 @@ async function runAttempt(ctx: Ctx, id: string, timing: Partial<Timing>): Promis
 /** At app start: anything in flight is now uncertain, so ask the provider once. */
 export async function recoverAttempts(ctx: Ctx): Promise<void> {
   const changed = ctx.db.prepare("SELECT id FROM terminal_attempts WHERE status IN ('sending','waiting')").all() as { id: string }[]
-  for (const { id } of changed) { setStatus(ctx, id, 'unknown', unknownMessage(ctx)); emitAttempt(ctx, id) }
+  for (const { id } of changed) { setStatus(ctx, id, 'unknown', ''); emitAttempt(ctx, id) }
   const open = ctx.db.prepare("SELECT * FROM terminal_attempts WHERE status = 'unknown'").all() as AttemptRow[]
   for (const a of open) {
     try {
@@ -441,25 +462,42 @@ export function checkoutService(ctx: Ctx, timing: Partial<Timing> = {}) {
           if (e instanceof NeedsPersonError) { needsPerson(ctx, attemptId, e.message); return checkout(ctx, a.ticket_id) }
           throw new AppError('CONFLICT', 'Could not reach the terminal company. Check the internet and try again, or read the terminal’s screen and choose Approved or Declined.', 'Impossible de joindre le fournisseur du terminal. Vérifiez l’Internet et réessayez, ou lisez l’écran du terminal et choisissez Approuvé ou Refusé.')
         }
-        applyOutcome(ctx, attemptId, outcome)
+        settle(ctx, attemptId, outcome)
       }
       return checkout(ctx, a.ticket_id)
     },
 
-    'checkout.terminalResolve': ({ attemptId, outcome, tipCents }) => {
+    'checkout.terminalResolve': async ({ attemptId, outcome, tipCents }) => {
       const who = ctx.actor()
-      if (outcome !== 'approved' && outcome !== 'declined') throw invalid('Choose Approved or Declined.', 'Choisissez Approuvé ou Refusé.')
+      if (outcome !== 'approved' && outcome !== 'declined' && outcome !== 'cancelled') throw invalid('Choose Approved or Declined.', 'Choisissez Approuvé ou Refusé.')
       const tip = tipCents === undefined ? null : cents(tipCents)
-      const a = ctx.db.transaction(() => {
-        const a = mustAttempt(ctx, attemptId)
-        if (a.status === outcome) return a
-        if (!isLive(a.status)) throw new AppError('CONFLICT', 'This card payment is already settled. Look at the bill to see what was paid.', 'Ce paiement par carte est déjà réglé. Regardez la facture pour voir ce qui a été payé.')
+      const a = mustAttempt(ctx, attemptId)
+      if (a.status === outcome) return checkout(ctx, a.ticket_id)
+      // Still on its way: the terminal could light up after we let go of it.
+      if (a.status === 'sending') throw liveAttemptError()
+      // Ask once more: a card approved a second ago must be recorded. (Practice has no provider to ask.)
+      if (isLive(a.status) && !ctx.practice) {
+        try {
+          const late = sleep(timing.recheckMs ?? defaultTiming.recheckMs).then((): never => { throw new Error('too slow') })
+          const now = await Promise.race([checkOnce(ctx, a), late])
+          if (now.status === 'approved') { settle(ctx, attemptId, now); return checkout(ctx, a.ticket_id) }
+        } catch (e) {
+          // Shown once; after reading it, the person's answer counts.
+          if (e instanceof NeedsPersonError && attemptRow(ctx, attemptId)?.message !== e.message) { needsPerson(ctx, attemptId, e.message); return checkout(ctx, a.ticket_id) }
+          // No contact: the person at the terminal knows best.
+        }
+      }
+      ctx.db.transaction(() => {
+        const now = mustAttempt(ctx, attemptId)
+        if (now.status === outcome || (now.status === 'approved' && isLive(a.status))) return // answered while we were asking
+        if (!isLive(now.status)) throw new AppError('CONFLICT', 'This card payment is already settled. Look at the bill to see what was paid.', 'Ce paiement par carte est déjà réglé. Regardez la facture pour voir ce qui a été payé.')
         if (outcome === 'approved') approve(ctx, attemptId, { tipCents: tip, transactionId: null, cardLast4: null, cardBrand: null })
-        else setStatus(ctx, attemptId, 'declined', say(ctx, `Marked declined by ${who.name}.`, `Noté refusé par ${who.name}.`))
+        else setStatus(ctx, attemptId, outcome, outcome === 'declined' ? say(ctx, `Marked declined by ${who.name}.`, `Noté refusé par ${who.name}.`) : say(ctx, `Cancelled by ${who.name}.`, `Annulé par ${who.name}.`))
         ctx.audit('terminal.resolve', `${a.reference} ${money(a.amount_cents + (tip ?? a.tip_cents))}: ${outcome}`)
-        return a
       })()
       emitAttempt(ctx, attemptId)
+      // Keep asking quietly for a while, in case the card goes through after all.
+      void watchAttempt(ctx, attemptId, timing).catch((e) => console.error('terminal', e))
       return checkout(ctx, a.ticket_id)
     },
 
