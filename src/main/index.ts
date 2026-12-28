@@ -223,8 +223,9 @@ function start(): void {
 
   recoverAttempts(ctx).catch((e) => console.error('recover', e))
   recoverRefunds(ctx).catch((e) => console.error('recover', e))
+  stops.push(startUpdates(ctx))
   // Practice mode has no keys and must never touch the real backups.
-  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startBackups(ctx), startUpdates(ctx))
+  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startBackups(ctx))
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()

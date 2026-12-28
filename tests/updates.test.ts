@@ -72,15 +72,26 @@ describe('updates', () => {
     await checkNow(auto.ctx, auto.get)
     expect(takePending(auto.ctx.platform.dataDir, '1.0.0')).toMatchObject({ version: '1.2.0' })
   })
-  it('lets staff restart into an update only when updates are automatic', async () => {
+  it('lets staff, or nobody signed in, start an update only when updates are automatic', async () => {
     const t = setup()
     await checkNow(t.ctx, t.get)
     t.ctx.session = addStaff(t.ctx, 'Sam Staff', 'staff')
-    await expect(updatesService(t.ctx)['updates.install']()).rejects.toMatchObject({ code: 'PERMISSION', permission: 'manageSettings' })
+    await expect(updatesService(t.ctx)['updates.install']()).rejects.toMatchObject({ code: 'CONFLICT' })
     expect(t.restarts).toHaveLength(0)
+    t.ctx.session = null
+    await expect(updatesService(t.ctx)['updates.install']()).rejects.toMatchObject({ code: 'CONFLICT' })
     t.ctx.updateSettings({ updates: { auto: true } })
     await updatesService(t.ctx)['updates.install']()
     expect(t.restarts).toHaveLength(1)
+  })
+  it('installs from practice mode without a backup of the practice data', async () => {
+    const t = setup()
+    await checkNow(t.ctx, t.get)
+    const practice = Object.assign(testCtx(t.ctx.platform), { practice: true })
+    await updatesService(practice)['updates.install']()
+    expect(t.restarts).toHaveLength(1)
+    expect(existsSync(join(t.ctx.platform.dataDir, 'backups'))).toBe(false)
+    expect(takePending(t.ctx.platform.dataDir, '1.0.0')).toMatchObject({ version: '1.2.0' })
   })
   it('waits for an unfinished card payment', async () => {
     const t = setup()
