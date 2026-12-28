@@ -114,6 +114,31 @@ await closed
 assert.equal(readdirSync(join(dir, 'backups')).length, 1)
 assert.deepEqual(u.errors, [])
 
+// Cash: half exact in one tap, the rest with a bill and its change. The drawer adds up to the cent.
+const k = await launch({ demo: true })
+const drawer = (await k.call('shift.report', {})).expectedCents
+const cashScreen = () => k.page.click('.register-methods button:has-text("Cash")')
+const shown = (selector) => k.page.locator(selector).innerText().then((t) => Math.round(Number(t.replace(/[^\d.]/g, '')) * 100))
+const toCollect = '.register-cash .stack:first-child output >> nth=0'
+await k.page.click('.register-take')
+await k.page.click('button:has-text("Split payment")'); await k.page.click('.register-tips button >> nth=0'); await cashScreen()
+const half = await shown(toCollect)
+await k.page.click('button:has-text("Exact amount")')
+await cashScreen()
+const rest = await shown(toCollect)
+assert.deepEqual([half % 5, rest % 5], [0, 0])
+await k.page.keyboard.type('1')
+assert.equal(await k.page.locator('.register-cash button:has-text("Done")').isDisabled(), true)
+await k.page.click('.register-quick button >> nth=-1')
+const change = await shown('.register-change output')
+assert.equal(change, await shown('.keypad-out') - rest)
+await k.page.keyboard.press('Enter')
+await k.page.waitForSelector('text=Change to give')
+assert.equal(await shown('.modal .register-huge'), change)
+assert.equal((await k.call('shift.report', {})).expectedCents, drawer + half + rest)
+await k.close()
+assert.deepEqual(k.errors, [])
+
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
 const next = () => c.page.click('.setup > footer .btn.primary')

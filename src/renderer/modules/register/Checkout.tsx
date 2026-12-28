@@ -177,7 +177,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   return (
     <Modal title={L('Payment', 'Paiement')} onClose={waiting ? undefined : close} size="l">
       <div className="register-checkout">
-        <div className="register-summary">
+        <div className={`register-summary ${stage === 'cash' && !waiting && due > 0 ? 'calm' : ''}`}>
           <dl className="num">
             <div><dt>Total</dt><dd>{$(co.totals.totalCents)}</dd></div>
             {tipShown > 0 && <div><dt>{L('Tip', 'Pourboire')}</dt><dd>{$(tipShown)}</dd></div>}
@@ -249,24 +249,24 @@ function Cash({ amount, tip, onPay, onBack }: { amount: number; tip: number; onP
   // the store's usual bills, plus the next round amounts a customer is likely to hand over
   const bills = [...new Set([...quickCash, ...[500, 2000, 5000, 10000].map((step) => Math.ceil(need / step) * step)])].filter((b) => b > need).sort((a, b) => a - b).slice(0, 4)
   const ok = (): void => { if (enough) onPay(got) }
+  // after a bill is picked, Enter means "Done", so the bill does not keep the focus
+  const label = (cents: number): string => $(cents).replace(/[.,]00(?!\d)/, '')
   return (
     <div className="register-cash">
       <div className="stack">
         <Button kind="quiet" icon={ArrowLeft} className="register-back" onClick={onBack}>{L('Back', 'Retour')}</Button>
-        <div><span className="muted">{L('Cash to collect', 'Comptant à recevoir')}</span><output className="register-big">{$(need)}</output>{need !== amount + tip && <span className="muted">{L(`${$(amount + tip)}, rounded to 5¢ for cash`, `${$(amount + tip)}, arrondi à 5 ¢ pour le comptant`)}</span>}</div>
-        <div className="register-quick" role="group" aria-label={L('What did the customer give?', 'Qu’a donné le client ?')}>
-          <button type="button" onClick={() => onPay(need)}><b>{L('Exact amount', 'Montant exact')}</b><small>{L('No change to give', 'Rien à rendre')}</small></button>
-          {bills.map((b) => <button type="button" key={b} onClick={() => onPay(b)}><b className="num">{$(b)}</b><small className="num">{L(`Change ${$(b - need)}`, `Rendre ${$(b - need)}`)}</small></button>)}
-        </div>
+        <div><span className="muted">{L('Cash to collect', 'Comptant à recevoir')}</span><output className="register-huge">{$(need)}</output></div>
         <div className={`register-change ${enough ? 'ready' : ''}`} role="status">
-          <span>{!got || enough ? L('Change', 'Monnaie à rendre') : L('Still missing', 'Il manque')}</span>
-          <output>{$(!got ? 0 : enough ? got - need : need - got)}</output>
+          {got > 0 && <><span>{enough ? L('Change', 'Monnaie à rendre') : L('Still missing', 'Il manque')}</span><output className="register-huge">{$(Math.abs(got - need))}</output></>}
         </div>
       </div>
       <div className="stack">
-        <span className="muted center">{L('Or type what you received', 'Ou entrez ce que vous avez reçu')}</span>
+        <div className="register-quick" role="group" aria-label={L('What did the customer give?', 'Qu’a donné le client ?')}>
+          {bills.map((b) => <button type="button" className="num" key={b} aria-pressed={got === b} onClick={(e) => { setGot(b); e.currentTarget.blur() }}>{label(b)}</button>)}
+        </div>
         <Keypad value={got} onChange={setGot} onEnter={ok} />
-        <Button big block kind="primary" disabled={!enough} onClick={ok}>{L('Finish cash sale', 'Terminer la vente comptant')}</Button>
+        {got ? <Button big block kind="primary" disabled={!enough} onClick={ok}>{L('Done', 'Terminé')}</Button>
+          : <Button big block kind="primary" onClick={() => onPay(need)}>{L('Exact amount', 'Montant exact')}</Button>}
       </div>
     </div>
   )
