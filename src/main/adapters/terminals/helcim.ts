@@ -162,6 +162,7 @@ export const helcim: TerminalAdapter = {
     const { token } = credentials(env)
     if (!token) throw checkTerminal(env, 'The Helcim API token is missing.', 'Le jeton API Helcim est manquant.')
     const res = await request(env, token, `/card-transactions?invoiceNumber=${encodeURIComponent(p.reference)}`)
+    if (res.status === 401 || res.status === 403) throw needsPerson(env, `Helcim does not let the register see card results (error ${res.status}). The owner must fix the API token’s access in Helcim.`, `Helcim ne laisse pas la caisse voir les résultats des cartes (erreur ${res.status}). Le propriétaire doit corriger l’accès du jeton API dans Helcim.`)
     if (!res.ok) throw checkTerminal(env, `Helcim could not be asked for the result (error ${res.status}).`, `Impossible de demander le résultat à Helcim (erreur ${res.status}).`)
     const body = (await res.json()) as unknown
     const list = Array.isArray(body) ? body : (body as { data?: unknown } | null)?.data

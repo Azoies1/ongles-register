@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { helcim, idempotencyKey } from '../src/main/adapters/terminals/helcim'
+import { NeedsPersonError } from '../src/main/adapters/terminals/errors'
 import { NotSentError, type AdapterEnv } from '../src/main/adapters/types'
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status })
@@ -87,6 +88,7 @@ describe('helcim check', () => {
   it('throws on errors and strange answers', async () => {
     await expect(helcim.check(env(async () => json({}, 500)), pay)).rejects.toThrow()
     await expect(check({ message: 'hello' })).rejects.toThrow()
+    for (const status of [401, 403]) await expect(helcim.check(env(async () => json({}, status)), pay)).rejects.toBeInstanceOf(NeedsPersonError)
     await expect(helcim.check(env(async () => new Response('<html>')), pay)).rejects.toThrow()
     await expect(helcim.check(env(network('ECONNRESET')), pay)).rejects.toThrow()
   })
