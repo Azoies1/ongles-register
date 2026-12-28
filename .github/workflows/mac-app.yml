@@ -21,6 +21,14 @@ jobs:
           export REGISTER_DATA_DIR="$RUNNER_TEMP/data"; mkdir -p "$REGISTER_DATA_DIR"
           dist/mac/Register.app/Contents/MacOS/Register & pid=$!
           sleep 20; kill -0 $pid; test -f "$REGISTER_DATA_DIR/register.db"; kill $pid
+      - name: Closed in full screen, it reopens in full screen
+        run: |
+          export REGISTER_DATA_DIR="$RUNNER_TEMP/window"; mkdir -p "$REGISTER_DATA_DIR"; cd "$REGISTER_DATA_DIR"
+          # the spaces show whether the app wrote the file again
+          echo '{ "box": { "x": 60, "y": 60, "width": 1120, "height": 705 }, "fullScreen": true }' > window.json
+          "$GITHUB_WORKSPACE/dist/mac/Register.app/Contents/MacOS/Register" & pid=$!
+          sleep 15; cat window.json; grep -q '"width":1120,"height":705},"fullScreen":true' window.json
+          rm window.json; kill $pid; sleep 5; cat window.json; grep -q '"width":1120,"height":705},"fullScreen":true' window.json
       - uses: actions/upload-artifact@v4
         with: { name: Register-mac, path: 'dist/*.dmg', if-no-files-found: error }
       - if: startsWith(github.ref, 'refs/tags/')
