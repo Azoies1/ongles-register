@@ -9,7 +9,7 @@ export type PrinterProblem = 'none' | 'config' | 'unreachable' | 'missing' | 're
 export class PrinterError extends Error {
   constructor(public problem: PrinterProblem, detail = '') { super(detail || problem) }
 }
-/** The Mac's own USB printing program. Unlike lpinfo it answers at once, and unlike lpadmin it needs no administrator and leaves no queue that can get stuck. */
+/** The Mac's own USB printing program. Unlike lpadmin it needs no administrator and leaves no queue that can get stuck. Listing printers takes it 5 seconds, printing does not. */
 const USB_TOOL = '/usr/libexec/cups/backend/usb'
 export interface FoundPrinters { /** null = the search itself failed */ usb: { uri: string; name: string }[] | null; queues: { name: string; /** its USB printer is not plugged in now */ gone: boolean }[] }
 
@@ -50,15 +50,20 @@ function sendNetwork(host: string, port: number, bytes: Buffer): Promise<void> {
   })
 }
 
-/** Never through a shell. */
-function run(command: string, args: string[], more: Record<string, string> = {}): Promise<string> {
+/** Never through a shell. `enough`: stop the command once it reports one of these; the caller finds it in the error's message. */
+function run(command: string, args: string[], more: Record<string, string> = {}, enough: string[] = []): Promise<string> {
   const env = { ...process.env, LC_ALL: 'C', ...more }
   return new Promise((resolve, reject) => {
     // SIGKILL: a job given up on must not come out later.
-    execFile(command, args, { env, timeout: 30_000, killSignal: 'SIGKILL' }, (error, stdout, stderr) => {
+    const child = execFile(command, args, { env, timeout: 30_000, killSignal: 'SIGKILL' }, (error, stdout, stderr) => {
       if (!error) return resolve(String(stdout))
       const problem = (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'missing' : error.killed ? 'unreachable' : 'refused'
       reject(new PrinterError(problem, String(stderr || error.message).trim()))
+    })
+    let log = '', stopped = false
+    if (enough.length) child.stderr?.on('data', (d) => {
+      log += d
+      if (!stopped && enough.some((x) => log.includes(x))) { stopped = true; child.kill() }
     })
   })
 }
@@ -78,7 +83,8 @@ async function sendQueue(queue: string, bytes: Buffer): Promise<void> {
   // lp happily accepts jobs for a stopped queue and prints them much later, drawer kick included.
   const state = await run('lpstat', ['-p', queue]).catch((e: PrinterError) => { if (e.problem === 'refused') throw new PrinterError('config', e.message); return '' })
   if (/\bdisabled\b/i.test(state)) throw new PrinterError('stopped')
-  if ((await discover()).queues.find((q) => q.name === queue)?.gone) throw new PrinterError('unplugged')
+  const uri = (await installed()).find((q) => q.name === queue)?.uri
+  if (uri?.startsWith('usb://') && !(await usbPrinters().catch(() => [uri])).includes(uri)) throw new PrinterError('unplugged')
   await withFile(bytes, (file) => run('lp', ['-d', queue, '-o', 'raw', file]))
 }
 
@@ -94,24 +100,39 @@ function plugged(uri: string, now: string[]): string | undefined {
   return now.includes(uri) ? uri : same.length === 1 ? same[0] : undefined
 }
 
-async function sendUsb(saved: string, bytes: Buffer): Promise<void> {
-  // Look first: the tool would wait for a missing printer instead of saying so.
-  const uri = plugged(saved, await usbPrinters())
-  if (!uri) throw new PrinterError('unplugged')
-  await withFile(bytes, (file) => run(USB_TOOL, ['1', 'register', 'Receipt', '1', '', file], { DEVICE_URI: uri }).catch((e: PrinterError) => {
-    // It can linger after the last byte. A printed receipt must not be reported as failed.
-    if (e.problem !== 'unreachable' || !e.message.includes(`Sent ${bytes.length} bytes`)) throw e
-  }))
+/** false = that printer is not there, and nothing was sent */
+async function usbJob(uri: string, file: string, size: number): Promise<boolean> {
+  // The tool says `sent` once the printer has taken every byte. It then waits 7 more seconds for a reply that receipt
+  // printers never send, and the next job (a receipt after the drawer) would wait too. So stop it there.
+  // It says `absent` after a second without finding the printer, and would then wait for it forever.
+  const sent = `DEBUG: Sent ${size} bytes`, absent = 'STATE: +offline-report'
+  try { await run(USB_TOOL, ['1', 'register', 'Receipt', '1', '', file], { DEVICE_URI: uri }, [sent, absent]) } catch (e) {
+    const { problem, message } = e as PrinterError
+    if (problem !== 'unreachable') throw e
+    if (message.includes(absent) && !message.includes('DEBUG: Opening connection')) return false
+    if (!message.includes(sent)) throw e
+  }
+  return true
 }
+async function sendUsb(saved: string, bytes: Buffer): Promise<void> {
+  await withFile(bytes, async (file) => {
+    if (await usbJob(saved, file, bytes.length)) return
+    const uri = plugged(saved, await usbPrinters())
+    if (!uri || !(await usbJob(uri, file, bytes.length))) throw new PrinterError('unplugged')
+  })
+}
+
+const installed = async (): Promise<{ name: string; uri: string }[]> =>
+  [...(await run('lpstat', ['-v']).catch(() => '')).matchAll(/^device for (\S+): (\S+)/gm)].map(([, name, uri]) => ({ name, uri }))
 
 export async function discover(): Promise<FoundPrinters> {
   const [usb, queues] = await Promise.all([
     usbPrinters().catch((e) => { console.error('usb search', e); return null }),
-    run('lpstat', ['-v']).catch(() => '')
+    installed()
   ])
   return {
     usb: usb && usb.map((uri) => ({ uri, name: usbName(uri) })),
-    queues: [...queues.matchAll(/^device for (\S+): (\S+)/gm)].map(([, name, uri]) => ({ name, gone: !!usb && uri.startsWith('usb://') && !usb.includes(uri) }))
+    queues: queues.map(({ name, uri }) => ({ name, gone: !!usb && uri.startsWith('usb://') && !usb.includes(uri) }))
   }
 }
 
