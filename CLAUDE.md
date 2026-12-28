@@ -13,4 +13,5 @@ Never hard-code a store name or price in `src/`. Tax rates live only in `src/sha
 - A card charge is never retried automatically. See `src/main/adapters/types.ts`.
 - `npm test`, `npm run typecheck`, `npm run e2e` (Linux: `xvfb-run -a npm run e2e`).
 - Updates replace only the app. Anything a store owns goes in the data folder. Nothing contacts the update server unless `updates.auto` is on or a person asks.
+- A new `version` on `main` is published to every register that opted in (`mac-app.yml`). Raise it only for finished work; never lower or reuse one.
 - Keep code small and plain: no extra dependencies, no abstraction with one user.

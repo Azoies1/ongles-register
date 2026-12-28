@@ -1,18 +1,35 @@
-# Makes the Mac app. From the Actions tab: a test build. A pushed tag like v0.3.0 also publishes the update.
+# Makes the Mac app. A new version number on main publishes the update to every register that opted in.
+# From the Actions tab: a test build, nothing published.
 name: Mac app
-on: { workflow_dispatch: {}, push: { tags: ['v*'] } }
-permissions: { contents: write }
+on: { workflow_dispatch: {}, push: { branches: [main] } }
+permissions: { contents: read }
+concurrency: { group: mac-app }
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs: { tag: '${{ steps.v.outputs.tag }}', fresh: '${{ steps.v.outputs.fresh }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: v
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null && fresh=false || fresh=true
+          echo "fresh=$fresh" >> "$GITHUB_OUTPUT"
+      - if: steps.v.outputs.fresh == 'true'
+        run: npm ci && npm test
   mac:
+    needs: version
+    if: github.event_name == 'workflow_dispatch' || needs.version.outputs.fresh == 'true'
     runs-on: macos-latest
+    permissions: { contents: write }
     env: { REGISTER_ARCH: x64 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - if: startsWith(github.ref, 'refs/tags/')
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: npm run typecheck
       - run: npm run dist:mac
       - run: file node_modules/better-sqlite3/build/Release/better_sqlite3.node | grep x86_64
@@ -23,6 +40,6 @@ jobs:
           sleep 20; kill -0 $pid; test -f "$REGISTER_DATA_DIR/register.db"; kill $pid
       - uses: actions/upload-artifact@v4
         with: { name: Register-mac, path: 'dist/*.dmg', if-no-files-found: error }
-      - if: startsWith(github.ref, 'refs/tags/')
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.dmg --generate-notes
+      - if: github.event_name == 'push'
+        env: { GH_TOKEN: '${{ github.token }}', TAG: '${{ needs.version.outputs.tag }}' }
+        run: gh release create "$TAG" dist/*.zip dist/*.dmg --target "$GITHUB_SHA" --generate-notes
