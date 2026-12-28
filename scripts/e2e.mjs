@@ -139,6 +139,31 @@ assert.equal((await k.call('shift.report', {})).expectedCents, drawer + half + r
 await k.close()
 assert.deepEqual(k.errors, [])
 
+// Two of the same service, each done by someone else.
+const w = await launch({ demo: true })
+const ring = () => w.page.click('.register-tile:not(:has(.register-ask)):not(:has-text("+")) >> nth=0')
+const name = (who) => w.page.click(`.register-whorow button:has-text("${who}")`)
+const people = () => w.page.locator('.register-line .register-who').evaluateAll((all) => all.map((b) => b.lastChild.textContent))
+const clear = async () => { await w.page.click('.register-secondary button:has-text("Clear")'); await w.page.click('.modal button:has-text("Clear ticket")'); await w.page.waitForSelector('.register-line', { state: 'detached' }) }
+await clear()
+await ring(); await name('Sophie'); await ring()
+assert.deepEqual(await people(), ['Sophie', 'Sophie'])
+assert.equal(await w.page.locator('.register-whorow [aria-pressed=true]').evaluate((b) => b.lastChild.textContent), 'Sophie')
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'two-ask.png') })
+await name('Mai')
+assert.deepEqual(await people(), ['Sophie', 'Mai'])
+assert.equal(await w.page.locator('.register-whorow').count(), 0)
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'two-done.png') })
+await w.page.click('.register-line-main >> nth=1'); await w.page.click('[aria-label="One more"]'); await w.page.click('.modal button:has-text("Done")')
+await name('Linh')
+assert.deepEqual(await people(), ['Sophie', 'Mai', 'Linh'])
+await clear()
+await ring(); await ring(); await name('Mai'); await name('Sophie') // both added before any name
+assert.deepEqual((await people()).sort(), ['Mai', 'Sophie'])
+assert.equal(await w.page.locator('.register-whorow').count(), 0)
+await w.close()
+assert.deepEqual(w.errors, [])
+
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
 const next = () => c.page.click('.setup > footer .btn.primary')

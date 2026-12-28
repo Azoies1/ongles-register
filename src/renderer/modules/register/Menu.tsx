@@ -42,16 +42,16 @@ const Grid = memo(function Grid({ items, grouped, onPick, lang }: { items: Item[
   )
 })
 
-/** Appears only while the register needs a name, and below the services so that no button moves under the hand. */
+/** Appears while the register needs a name, or when the same service is added again, and below the services so that no button moves under the hand. */
 function Who(): JSX.Element | null {
   const staff = app.use((s) => s.staff).filter((s) => s.active)
   const { askLine, ticket } = reg.use((s) => s)
   const asked = ticket.lines.find((l) => l.id === askLine)
   if (!asked) return null
   return (
-    <div className="register-whorow" role="group" aria-labelledby="register-whorow">
+    <div className={`register-whorow ${asked.staffId ? 'named' : ''}`} role="group" aria-labelledby="register-whorow">
       <span id="register-whorow" role="status">{L('Who did this?', 'Qui l’a fait ?')}</span>
-      <div>{staff.map((p) => <button type="button" key={p.id} onClick={() => setLineStaff(asked.id, p.id)}><Avatar name={p.name} color={p.color} size={32} />{p.name}</button>)}</div>
+      <div>{staff.map((p) => <button type="button" key={p.id} aria-pressed={p.id === asked.staffId} onClick={() => setLineStaff(asked.id, p.id)}><Avatar name={p.name} color={p.color} size={32} />{p.name}</button>)}</div>
     </div>
   )
 }

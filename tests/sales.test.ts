@@ -8,6 +8,7 @@ import { checkoutService } from '../src/main/services/checkout'
 import { ticketsService } from '../src/main/services/tickets'
 import { shiftsService } from '../src/main/services/shifts'
 import { salesService, loadSale } from '../src/main/services/sales'
+import { reportsService } from '../src/main/services/reports'
 import { giftBalance, giftcardsService } from '../src/main/services/giftcards'
 
 let ctx: Ctx
@@ -54,6 +55,18 @@ describe('refunds', () => {
     for (const t of s.tips) expect([...r1.tips, ...r2.tips].filter((x) => x.staffId === t.staffId).reduce((n, x) => n + x.cents, 0)).toBe(-t.cents)
     expect(() => refund(s, [], { tipCents: 1 })).toThrow(/Only/)
     expect(() => salesService(ctx)['sales.setTips']({ saleId: s.id, shares: [{ staffId: a.id, cents: 1000 }] })).toThrow(/refunded/)
+  })
+  it('two of the same service by two people: each keeps their own pay, tip and refund', () => {
+    const a = addStaff(ctx, 'A', 'staff', 40), b = addStaff(ctx, 'B', 'staff', 50)
+    const s = sell([line({ staffId: a.id, unitCents: 3000 }), line({ staffId: b.id, unitCents: 3000 })], 600)
+    const together = sell([line({ qty: 2, staffId: a.id, unitCents: 3000 })])
+    expect([s.netCents, s.taxCents, s.totalCents]).toEqual([together.netCents, together.taxCents, together.totalCents])
+    expect(s.tips.map((t) => [t.staffName, t.cents])).toEqual([['A', 300], ['B', 300]])
+    refund(together, [2])
+    const pay = () => reportsService(ctx)['reports.run']({ from: '2000-01-01T00:00:00.000Z', to: '2100-01-01T00:00:00.000Z' }).byStaff.map((p) => [p.name, p.servicesNetCents, p.commissionCents]).sort()
+    expect(pay()).toEqual([['A', 3000, 1200], ['B', 3000, 1500]])
+    refund(s, [0, 1]) // only the second one
+    expect(pay()).toEqual([['A', 3000, 1200], ['B', 0, 0]])
   })
   it('restocks only when asked', () => {
     ctx.db.prepare("INSERT INTO items (id,kind,name,price_cents,track_stock,stock_qty) VALUES ('p','product','Oil',500,1,10)").run()
