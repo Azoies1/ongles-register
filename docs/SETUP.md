@@ -10,7 +10,7 @@ Electron 32 is the last version that supports Catalina, and it no longer gets se
 
 ## 2. Install
 
-1. Get the app: use the `.zip` you were given (double-click it), or on GitHub open **Actions → Mac app → Run workflow** and download **Register-mac** (a `.dmg`).
+1. Get the app: use the `.zip` you were given, or download it from the project's **Releases** page on GitHub. Double-click it.
 2. Drag **Register** into **Applications**.
 3. The first time only: hold **Control**, click Register, choose **Open**, then **Open** again. macOS asks because the app isn't signed with a paid Apple certificate.
 4. Follow the seven steps: language, kind of store, store details, province or state, services and prices, owner, done. Have your price list nearby.
