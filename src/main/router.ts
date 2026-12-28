@@ -8,6 +8,7 @@ import { customersService } from './services/customers'
 import { ticketsService } from './services/tickets'
 import { checkoutService } from './services/checkout'
 import { salesService } from './services/sales'
+import { refundsService } from './services/refunds'
 import { giftcardsService } from './services/giftcards'
 import { shiftsService } from './services/shifts'
 import { reportsService } from './services/reports'
@@ -20,7 +21,7 @@ import { updatesService } from './services/updates'
 /** Each service owns some channels; TypeScript refuses to build if any channel is missing. */
 export function createHandlers(ctx: Ctx): Handlers {
   return {
-    ...authService(ctx), ...catalogService(ctx), ...customersService(ctx), ...ticketsService(ctx), ...checkoutService(ctx), ...salesService(ctx),
+    ...authService(ctx), ...catalogService(ctx), ...customersService(ctx), ...ticketsService(ctx), ...checkoutService(ctx), ...salesService(ctx), ...refundsService(ctx),
     ...giftcardsService(ctx), ...shiftsService(ctx), ...reportsService(ctx), ...printingService(ctx), ...appointmentsService(ctx), ...teamService(ctx), ...systemService(ctx), ...updatesService(ctx)
   }
 }

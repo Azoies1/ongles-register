@@ -17,7 +17,7 @@ import { salesService } from '../src/main/services/sales'
 import { shiftsService } from '../src/main/services/shifts'
 import { giftBalance, giftcardsService } from '../src/main/services/giftcards'
 
-const timing = { intervalMs: 5, timeoutMs: 150, practiceMs: 5, lingerMs: 60, recheckMs: 50 }
+const timing = { intervalMs: 5, timeoutMs: 150, practiceMs: 5, lingerMs: 60, recheckMs: 50, lostMs: 15 }
 const approved = (tipCents: number | null = null): TerminalOutcome => ({ status: 'approved', transactionId: 'T1', tipCents, cardLast4: '4242', cardBrand: 'Visa' })
 const line = (over: Partial<TicketLine> = {}): TicketLine => ({ id: crypto.randomUUID(), kind: 'custom', itemId: null, name: 'Manicure', qty: 1, unitCents: 4000, taxIds: ['gst', 'qst'], discount: null, staffId: null, note: '', giftCode: null, ...over })
 const ticket = (lines: TicketLine[], over: Partial<Ticket> = {}): Ticket => ({ id: crypto.randomUUID(), label: 'T', customerId: null, customerName: null, lines, discount: null, note: '', appointmentId: null, createdAt: '', updatedAt: '', ...over })
@@ -166,6 +166,7 @@ describe('complete', () => {
 
 describe('terminal', () => {
   const start = (t: Ticket, amount = 1000, tip = 0): unknown => pay['checkout.terminalStart']({ ticketId: t.id, amountCents: amount, tipCents: tip })
+  const resolve = async (outcome: 'approved' | 'declined' | 'cancelled', tipCents?: number): Promise<unknown> => pay['checkout.terminalResolve']({ attemptId: attempts()[0].id, outcome, tipCents })
   beforeEach(() => { ctx.updateSettings({ terminal: { provider: 'helcim' } }) })
 
   it('saves the attempt before talking to the terminal, then adds one payment', async () => {
@@ -207,11 +208,10 @@ describe('terminal', () => {
     const t = bill(1000)
     start(t)
     await until(() => attempts()[0].status === 'unknown')
-    const id = attempts()[0].id
-    pay['checkout.terminalResolve']({ attemptId: id, outcome: 'approved', tipCents: 50 })
-    pay['checkout.terminalResolve']({ attemptId: id, outcome: 'approved' })
+    await resolve('approved', 50)
+    await resolve('approved')
     expect(payments()).toEqual([expect.objectContaining({ amount_cents: 1000, tip_cents: 50 })])
-    expect(() => pay['checkout.terminalResolve']({ attemptId: id, outcome: 'declined' })).toThrow(/already settled/)
+    await expect(resolve('declined')).rejects.toThrow(/already settled/)
   })
   it('times out to unknown', async () => {
     start(bill(1000))
@@ -224,17 +224,82 @@ describe('terminal', () => {
     await until(() => attempts()[0].status === 'declined')
     expect(attempts()[0].message).toBe('No funds')
   })
-  it('shouts when the provider approves what a person marked declined, without adding money', async () => {
+  it('cancels by hand, and only then lets the bill be paid another way', async () => {
+    const t = bill(1000)
+    start(t)
+    await expect(resolve('cancelled')).rejects.toThrow(/still in progress/) // not on the terminal yet
+    await until(() => attempts()[0].status === 'waiting')
+    await resolve('cancelled')
+    expect(attempts()[0].status).toBe('cancelled')
+    expect(() => pay['checkout.pay']({ ticketId: t.id, method: 'cash' })).not.toThrow()
+  })
+  it('records a card approved just before the cancel', async () => {
     let answer: TerminalOutcome = { status: 'waiting' }
     term.check.mockImplementation(async () => answer)
+    const t = bill(1000)
+    start(t)
+    await until(() => attempts()[0].status === 'waiting')
+    answer = approved(200)
+    await resolve('cancelled')
+    expect(attempts()[0].status).toBe('approved')
+    await wait(30)
+    expect(payments()).toEqual([expect.objectContaining({ amount_cents: 1000, tip_cents: 200 })])
+    expect(get(t).dueCents).toBe(0)
+  })
+  it('records an approval that arrives just after the cancel, once', async () => {
+    let answer: TerminalOutcome = { status: 'waiting' }
+    term.check.mockImplementation(async () => answer)
+    const t = bill(1000)
+    start(t)
+    await until(() => attempts()[0].status === 'waiting')
+    await resolve('cancelled')
+    answer = approved()
+    await until(() => attempts()[0].status === 'approved')
+    expect(() => start(t)).toThrow(/more than what is left/)
+    expect(term.start).toHaveBeenCalledTimes(1)
+    expect(payments()).toHaveLength(1)
+  })
+  it('lets a person decide with no contact, or once they have read a warning', async () => {
     start(bill(1000))
     await until(() => attempts()[0].status === 'waiting')
-    pay['checkout.terminalResolve']({ attemptId: attempts()[0].id, outcome: 'declined' })
+    term.check.mockRejectedValue(new NeedsPersonError('no access'))
+    await resolve('cancelled')
+    expect(attempts()[0]).toMatchObject({ status: 'unknown', message: 'no access' })
+    await resolve('cancelled')
+    expect(attempts()[0].status).toBe('cancelled')
+    term.check.mockReset().mockResolvedValue({ status: 'waiting' })
+    start(bill(1000))
+    await until(() => attempts()[1].status === 'waiting')
+    term.check.mockReturnValue(new Promise(() => {})) // never answers
+    await pay['checkout.terminalResolve']({ attemptId: attempts()[1].id, outcome: 'cancelled' })
+    expect(attempts()[1].status).toBe('cancelled')
+  })
+  it('asks a person only when contact is really lost, and goes back to waiting when it returns', async () => {
+    const seen: string[] = []
+    ctx.emit = ((name: string, a: { status: string }) => { if (name === 'attempt') seen.push(a.status) }) as never
+    let down = false, n = 0
+    term.check.mockImplementation(async () => { if (++n > 3 && n < 12) down = true; else down = false; if (down) throw new Error('offline'); return { status: 'waiting' } })
+    start(bill(1000))
+    await until(() => seen.lastIndexOf('waiting') > seen.indexOf('unknown') && seen.includes('unknown'))
+    expect(seen.slice(0, 4)).toEqual(['sending', 'waiting', 'unknown', 'waiting'])
+    expect(ctx.db.prepare("SELECT detail FROM audit WHERE action='terminal.attention'").all()).toHaveLength(1)
+  })
+  it('warns out loud when a cancelled card was charged after the bill was paid another way', async () => {
+    let answer: TerminalOutcome = { status: 'waiting' }
+    term.check.mockImplementation(async () => answer)
+    const warned: string[] = []
+    const t = bill(1000)
+    start(t)
+    await until(() => attempts()[0].status === 'waiting')
+    ctx.emit = ((name: string, text: string) => { if (name === 'terminalWarning') warned.push(text) }) as never
+    await resolve('cancelled')
+    pay['checkout.pay']({ ticketId: t.id, method: 'cash' })
     answer = approved()
-    await until(() => attempts()[0].message.startsWith('WARNING'))
+    await until(() => warned.length > 0)
     await pay['checkout.terminalCheck']({ attemptId: attempts()[0].id })
-    expect(attempts()[0].status).toBe('declined')
-    expect(payments()).toHaveLength(0)
+    expect(warned).toEqual([expect.stringMatching(/^WARNING.*CHARGED/)])
+    expect(attempts()[0].status).toBe('cancelled')
+    expect(payments()).toHaveLength(1)
     expect(ctx.db.prepare("SELECT COUNT(*) AS n FROM audit WHERE action='terminal.conflict'").get()).toEqual({ n: 1 })
   })
   it('turns a failed manual check into friendly advice', async () => {

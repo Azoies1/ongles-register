@@ -17,7 +17,7 @@ export async function launch({ setup = true, demo = false, dataDir = mkdtempSync
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e)))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
-  await app.evaluate(({ BrowserWindow }, [w, h]) => { const b = BrowserWindow.getAllWindows()[0]; b.unmaximize(); b.setContentSize(w, h) }, [width, height])
+  if (width) await app.evaluate(({ BrowserWindow }, [w, h]) => { const b = BrowserWindow.getAllWindows()[0]; b.setContentSize(w, h) }, [width, height])
   await page.waitForFunction(() => document.querySelector('#root')?.childElementCount)
   /** call('sales.search', {}) through the real bridge; throws on failure */
   const call = (channel, input, pin) => page.evaluate(async ([c, i, p]) => { const r = await window.register.call(c, i, p); if (!r.ok) throw new Error(c + ': ' + r.error.en); return r.data }, [channel, input, pin])

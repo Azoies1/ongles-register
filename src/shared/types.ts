@@ -60,7 +60,7 @@ export interface Checkout { ticket: Ticket; totals: Totals; payments: Payment[];
 /**
  * sending   → about to be sent (saved BEFORE any network call)
  * waiting   → terminal accepted it, customer is paying
- * unknown   → we lost contact; a person must look at the terminal
+ * unknown   → no result (no contact, or it took too long); a person must look at the terminal
  */
 export type AttemptStatus = 'sending' | 'waiting' | 'unknown' | 'approved' | 'declined' | 'cancelled' | 'failed'
 export interface TerminalAttempt {
@@ -68,6 +68,11 @@ export interface TerminalAttempt {
   amountCents: number; tipCents: number; status: AttemptStatus; message: string
   transactionId: string | null; cardLast4: string | null; cardBrand: string | null; createdAt: string; updatedAt: string
 }
+
+/** Money going back to the card that paid. Statuses as above; once approved, refundSaleId is its receipt. */
+export interface CardRefund { id: ID; saleId: ID; amountCents: number; status: AttemptStatus; /** the customer must tap their card */ onTerminal: boolean; message: string; refundSaleId: ID | null }
+/** Cards on a sale that the register can refund by itself, and a refund that is not finished yet. */
+export interface CardRefundState { cards: { last4: string | null; brand: string | null; leftCents: number }[]; pending: CardRefund | null }
 
 export interface SaleLine {
   id: ID; kind: LineKind; itemId: ID | null; categoryName: string | null; name: string; /** catalog names for the receipt; null when typed by hand */ nameEn: string | null; nameFr: string | null; qty: number; unitCents: number

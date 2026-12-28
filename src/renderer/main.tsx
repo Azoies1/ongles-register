@@ -7,9 +7,10 @@ import { app, applySettings, boot, go, refreshStaff } from './lib/app'
 import { attempt, call, useEvent } from './lib/api'
 import { L } from './lib/i18n'
 import { modules } from './modules'
+import { stopPractice } from './modules/settings/system'
 import { useUpdates } from './modules/settings/updates'
 import { Setup } from './modules/setup'
-import { Overlays } from './ui/overlays'
+import { alertBox, Overlays } from './ui/overlays'
 import { Button, Empty } from './ui/kit'
 import { Login } from './Login'
 import { UpdatePrompt } from './UpdatePrompt'
@@ -41,7 +42,7 @@ function Shell(): JSX.Element {
   const current = mine.find((m) => m.id === route) ?? mine[0]
   return (
     <div className="shell">
-      {practice && <div className="practice-bar">{L('PRACTICE MODE — nothing here is real', 'MODE PRATIQUE — rien ici n’est réel')}<Button onClick={() => attempt(call('practice.set', { on: false }))}>{L('Stop practising', 'Arrêter la pratique')}</Button></div>}
+      {practice && <div className="practice-bar">{L('PRACTICE MODE — nothing here is real', 'MODE PRATIQUE — rien ici n’est réel')}<Button onClick={() => void stopPractice()}>{L('Stop practising', 'Arrêter la pratique')}</Button></div>}
       <nav className="rail" aria-label={L('Main menu', 'Menu principal')}>
         <div className="rail-items">{mine.map((m) => <button key={m.id} aria-current={m.id === current.id ? 'page' : undefined} onClick={() => go(m.id)}><m.icon size={24} aria-hidden />{L(...m.label)}</button>)}</div>
         <span className="spacer" />
@@ -56,6 +57,7 @@ function Shell(): JSX.Element {
 function App(): JSX.Element | null {
   const s = app.use((x) => x)
   useEvent('settings', applySettings)
+  useEvent('terminalWarning', (text) => alertBox(L('Check this card payment', 'Vérifiez ce paiement par carte'), text))
   useEvent('team', () => void attempt(refreshStaff()))
   useEffect(() => { void attempt(boot()) }, [])
   if (!s.ready) return null

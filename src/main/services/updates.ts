@@ -6,6 +6,7 @@ import type { Handlers } from '@shared/api'
 import type { UpdateState } from '@shared/types'
 import { can } from '@shared/permissions'
 import { AppError, type Ctx } from '../context'
+import { cardBusy } from './tickets'
 import { runBackup } from './system'
 
 /**
@@ -65,7 +66,6 @@ const hashOf = (path: string): Promise<string> => new Promise((ok, no) => {
   const h = createHash('sha256')
   createReadStream(path).on('data', (d) => h.update(d)).on('error', no).on('end', () => ok(h.digest('hex')))
 })
-const cardBusy = (ctx: Ctx): boolean => !!ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()
 
 /** Continues a partial file. Pauses while a card payment is in progress, so it never competes for a weak connection. */
 export async function download(ctx: Ctx, { asset, version }: Found, onProgress: (done: number) => void, get: typeof fetch = fetch): Promise<string> {

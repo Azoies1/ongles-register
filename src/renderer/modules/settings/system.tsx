@@ -55,10 +55,13 @@ function Restore({ backup, close }: { backup: BackupInfo; close: () => void }): 
   </Modal>
 }
 
+export async function stopPractice(): Promise<void> {
+  if (await confirm({ title: L('Go back to real sales?', 'Revenir aux vraies ventes ?'), body: L('Cards will be charged for real.', 'Les cartes seront vraiment débitées.'), yes: L('Real sales', 'Vraies ventes') })) await attempt(call('practice.set', { on: false }))
+}
 export function Practice(): JSX.Element {
   const on = app.use((s) => s.practice)
   const start = async (): Promise<void> => {
-    if (on) return void attempt(call('practice.set', { on: false }))
+    if (on) return void stopPractice()
     if (await confirm({ title: L('Start practice mode?', 'Commencer le mode pratique?'), body: L('The register restarts on a copy. Stop with the yellow bar at the top.', 'La caisse redémarre sur une copie. Arrêtez avec la barre jaune en haut.'), yes: L('Start practising', 'Commencer la pratique') })) await attempt(call('practice.set', { on: true }))
   }
   return <>
@@ -77,7 +80,7 @@ function words(action: string): string {
     'staff.add': ['Person added', 'Personne ajoutée'], 'staff.update': ['Person changed', 'Personne modifiée'], 'team.match': ['Person matched', 'Personne associée'], 'team.left': ['Person left the team', 'Personne partie'], 'team.back': ['Person back on the team', 'Personne de retour'], 'pin.lockout': ['Too many wrong PINs', 'Trop de NIP erronés'],
     'catalog.item.add': ['Item added', 'Article ajouté'], 'catalog.item.update': ['Item changed', 'Article modifié'], 'catalog.category.add': ['Category added', 'Catégorie ajoutée'], 'catalog.category.update': ['Category changed', 'Catégorie modifiée'], 'catalog.stock': ['Stock changed', 'Stock modifié'], 'catalog.import': ['List imported', 'Liste importée'],
     'practice.on': ['Practice started', 'Pratique commencée'], 'practice.off': ['Practice stopped', 'Pratique arrêtée'], 'printer.setup': ['Printer set up', 'Imprimante configurée'], 'drawer.open': ['Drawer opened', 'Tiroir ouvert'],
-    'shift.open': ['Cash drawer opened for the day', 'Caisse ouverte'], 'shift.close': ['Cash drawer closed', 'Caisse fermée'], 'sale.refund': ['Refund', 'Remboursement'], 'sale.shares': ['Service shared', 'Service partagé'], 'sale.tips': ['Tips reassigned', 'Pourboires réattribués'],
+    'shift.open': ['Cash drawer opened for the day', 'Caisse ouverte'], 'shift.close': ['Cash drawer closed', 'Caisse fermée'], 'sale.refund': ['Refund', 'Remboursement'], 'refund.attention': ['Card refund to check', 'Remboursement par carte à vérifier'], 'refund.resolve': ['Card refund confirmed by hand', 'Remboursement par carte confirmé à la main'], 'sale.shares': ['Service shared', 'Service partagé'], 'sale.tips': ['Tips reassigned', 'Pourboires réattribués'],
     'discount.approved': ['Discount approved', 'Rabais approuvé'], 'payment.remove': ['Payment removed', 'Paiement retiré'], 'ticket.remove': ['Unpaid bill removed', 'Facture non payée supprimée'], 'giftcard.adjust': ['Gift card changed', 'Carte-cadeau modifiée'],
     'customers.archive': ['Customer removed', 'Client retiré'], 'reports.export': ['Report saved to a file', 'Rapport enregistré'], 'terminal.attention': ['Card payment to check', 'Paiement par carte à vérifier'], 'terminal.conflict': ['Card payment conflict', 'Conflit de paiement par carte'],
     'terminal.late_approval': ['Card approved late', 'Carte approuvée en retard'], 'terminal.resolve': ['Card payment confirmed by hand', 'Paiement par carte confirmé à la main'],

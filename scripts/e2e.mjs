@@ -1,6 +1,6 @@
 // A day at the salon, clicked through the real app. Linux: xvfb-run -a npm run e2e
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from './drive.mjs'
@@ -107,12 +107,29 @@ await pass(1); await card.getByText('Later').click(); assert.equal(await card.co
 for (let i = 0; i < 119; i++) { await pass(1); if (i % 5 === 0) await u.page.mouse.move(300 + i, 300) } // moving, so it does not lock
 assert.equal(await card.count(), 0)
 await pass(2); assert.equal(await card.count(), 1)
-await u.app.evaluate(({ app }) => { app.relaunch = () => {} })
+await u.app.evaluate(({ app, BrowserWindow }) => { app.relaunch = () => {}; BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 30, width: 1150, height: 720 }) })
 const closed = new Promise((ok) => u.app.process().once('exit', ok))
 await card.getByText('Restart').click()
 await closed
 assert.equal(readdirSync(join(dir, 'backups')).length, 1)
 assert.deepEqual(u.errors, [])
+
+// The window comes back where it was: after that restart, after a normal close, and on screen if its place is gone.
+const placeFile = join(dir, 'window.json'), saved = () => JSON.parse(readFileSync(placeFile, 'utf8'))
+const opened = async (then) => {
+  const w = await launch({ setup: false, dataDir: dir, width: null })
+  const box = await w.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  await then?.(w)
+  await w.close()
+  return box
+}
+const place = { x: 40, y: 30, width: 1150, height: 720 }
+assert.deepEqual(saved(), { box: place, fullScreen: false })
+assert.deepEqual(await opened((w) => w.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 60, y: 50, width: 1120, height: 710 }))), place)
+assert.deepEqual(await opened(), { x: 60, y: 50, width: 1120, height: 710 })
+writeFileSync(placeFile, JSON.stringify({ box: { ...place, x: 9000, y: 9000 }, fullScreen: false }))
+const found = await opened((w) => w.app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea).then((a) => Object.assign(place, { x: a.x + a.width - 1150, y: a.y + a.height - 720 })))
+assert.deepEqual(found, place)
 
 // Cash: half with a bill and its change, the rest exact in one tap. The drawer adds up to the cent.
 const k = await launch({ demo: true })
@@ -175,6 +192,96 @@ await w.page.waitForSelector('.reports-services button:has-text("Sophie $20.00")
 if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'shared.png') })
 await w.close()
 assert.deepEqual(w.errors, [])
+
+// The card terminal, with a pretend Helcim: cancelling, losing contact, and a card approved at the last second.
+const t = await launch({ demo: true, settings: { terminal: { provider: 'helcim', config: { deviceCode: 'TEST' } } } })
+await t.call('settings.setSecret', { key: 'terminal.helcim.apiToken', value: 'not-a-real-key' })
+await t.app.evaluate(() => {
+  globalThis.helcim = { purchases: 0, sent: null, lose: false, approve: null }
+  globalThis.fetch = async (url, init) => {
+    const h = globalThis.helcim
+    if (init?.method === 'POST') { h.purchases++; h.sent = JSON.parse(init.body); if (h.lose) throw new Error('lost'); return new Response('', { status: 202 }) }
+    const asked = new URL(url).searchParams.get('invoiceNumber')
+    return new Response(JSON.stringify(h.approve !== null && asked === h.sent?.invoiceNumber ? [{ transactionId: 1, invoiceNumber: asked, type: 'purchase', status: 'APPROVED', amount: h.sent.transactionAmount + h.approve, cardNumber: '4242********4242', cardType: 'VI' }] : []))
+  }
+})
+const helcim = (patch) => t.app.evaluate((_, p) => Object.assign(globalThis.helcim, p), patch)
+const shot = async (name) => { if (process.env.SHOTS) await t.page.screenshot({ path: join(process.env.SHOTS, `card-${name}.png`) }) }
+const press = (text) => t.page.click(`.register-stage button:text-is("${text}"), .register-stage button:has(span:text-is("${text}"))`), says = (text) => t.page.waitForSelector(`.register-stage h3:has-text("${text}")`)
+const sold = (await t.call('sales.search', {})).length
+await t.page.click('.register-take'); await press('Card')
+await says('Waiting for the card'); await shot('waiting')
+await press('Cancel'); await says('Press Cancel on the terminal'); await shot('cancel')
+await press('It’s cancelled'); await says('How is the customer paying?')
+await helcim({ lose: true }); await press('Card')
+await says('Did the terminal say Approved?'); await shot('ask')
+await press('No'); await says('Press Cancel on the terminal')
+await press('It’s cancelled'); await says('How is the customer paying?')
+await press('Card'); await says('Did the terminal say Approved?')
+await press('Yes'); await says('Tip on the terminal?'); await shot('tip')
+await t.page.keyboard.type('500'); await press('Add $5.00 tip')
+await t.page.waitForSelector('.register-done')
+const paid = await t.call('sales.get', { id: (await t.call('sales.search', {}))[0].id })
+assert.equal(paid.payments.length, 1); assert.equal(paid.tipCents, 500)
+await t.page.keyboard.press('Escape'); await t.page.reload(); await t.page.waitForSelector('.rail')
+// approved on the terminal while someone presses Cancel: the sale is recorded, and the card is charged once
+await t.page.click('.register-tile:not(:has(.register-ask)):not(:has-text("+")) >> nth=0')
+await t.page.click('.register-take'); await helcim({ lose: false }); await press('Card')
+await says('Waiting for the card'); await press('Cancel')
+await helcim({ approve: 3 }); await press('It’s cancelled')
+await t.page.waitForSelector('.register-done')
+const charged = await t.call('sales.search', {})
+assert.equal(charged.length, sold + 2)
+assert.equal((await t.call('sales.get', { id: charged[0].id })).tipCents, 300)
+assert.equal(await t.app.evaluate(() => globalThis.helcim.purchases), 4)
+await t.close()
+assert.deepEqual(t.errors, [])
+
+// A card refund, against a pretend Helcim: the answer gets lost, the register finds the refund, and never sends a second one.
+{
+  const h = await launch({ demo: true, settings: { terminal: { provider: 'helcim', config: { deviceCode: 'TEST' } } } })
+  await h.call('settings.setSecret', { key: 'terminal.helcim.apiToken', value: 'not-a-real-key' })
+  await h.app.evaluate(() => {
+    const helcim = globalThis.helcim = { rows: [], sent: [], answer: 'lost' }
+    const card = { status: 'APPROVED', cardNumber: '4242424242', cardType: 'VI', cardBatchId: 7 }
+    globalThis.fetch = async (url, init) => {
+      const reply = (body, status = 200) => new Response(JSON.stringify(body), { status }), path = String(url).split('/v2')[1]
+      if (init?.method !== 'POST') return reply(path.startsWith('/card-batches/') ? { closed: true } : path.startsWith('/card-transactions/') ? helcim.rows.find((r) => path.endsWith(`/${r.transactionId}`)) : helcim.rows)
+      const body = JSON.parse(init.body)
+      helcim.sent.push(path)
+      if (path.endsWith('/payment/purchase')) { helcim.rows.push({ ...card, transactionId: 501, type: 'purchase', amount: body.transactionAmount, invoiceNumber: body.invoiceNumber }); return new Response(null, { status: 202 }) }
+      if (helcim.answer === 'key') return reply({ errors: 'Unauthorized' }, 403)
+      helcim.next = { ...card, transactionId: 502, type: 'refund', amount: body.amount }
+      throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } })
+    }
+  })
+  const shot = async (name) => { if (process.env.SHOTS) await h.page.screenshot({ path: join(process.env.SHOTS, `${name}.png`) }) }
+  const [ticket] = await h.call('tickets.list')
+  const due = (await h.call('checkout.get', { ticketId: ticket.id })).dueCents
+  await h.call('checkout.terminalStart', { ticketId: ticket.id, amountCents: due, tipCents: 0 })
+  for (let i = 0; (await h.call('checkout.get', { ticketId: ticket.id })).dueCents && i < 40; i++) await h.page.waitForTimeout(250)
+  const { sale: paid } = await h.call('checkout.complete', { ticketId: ticket.id })
+  await h.page.click('.rail button:has-text("Receipts")')
+  await h.page.click(`.sales-list button:has-text("#${paid.number}")`)
+  await h.page.click('.sales-actions button:has-text("Refund")')
+  await h.page.click('.modal button:has-text("Everything")'); await h.page.click('.modal button:has-text("Next")')
+  await h.page.waitForSelector('.modal .notice:has-text("goes back to Visa •••• 4242")'); await shot('refund-how')
+  await h.page.click('.modal button:has-text("Next")'); await h.page.click('.modal button:has-text("Not satisfied")')
+  const sendIt = () => h.page.click('.modal footer button:has-text("Refund $"), .modal .btn.primary:has-text("Refund $")')
+  await h.app.evaluate(() => { globalThis.helcim.answer = 'key' })
+  await sendIt(); await h.page.waitForSelector('text=Transaction Processing to Admin'); await shot('refund-key')
+  await h.app.evaluate(() => { globalThis.helcim.answer = 'lost' })
+  await h.page.click('.modal button:has-text("Try again")'); await sendIt()
+  await h.page.waitForSelector('text=Was the card refunded?'); await shot('refund-unknown')
+  await assert.rejects(h.call('shift.close', { countedCents: 0, note: '' }), /not finished/)
+  await h.app.evaluate(() => { globalThis.helcim.rows.push(globalThis.helcim.next) })
+  await h.page.waitForSelector('text=Refund done'); await shot('refund-done')
+  assert.deepEqual(await h.app.evaluate(() => globalThis.helcim.sent), ['/devices/TEST/payment/purchase', '/payment/refund', '/payment/refund'])
+  const refunded = await h.call('sales.get', { id: paid.id })
+  assert.deepEqual(refunded.lines.map((l) => l.refundedQty), refunded.lines.map((l) => l.qty))
+  await h.close()
+  assert.deepEqual(h.errors.filter((e) => !/not finished/.test(e)), [])
+}
 
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
