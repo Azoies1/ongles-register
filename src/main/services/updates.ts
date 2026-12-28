@@ -4,13 +4,14 @@ import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Handlers } from '@shared/api'
 import type { UpdateState } from '@shared/types'
+import { can } from '@shared/permissions'
 import { AppError, type Ctx } from '../context'
 import { runBackup } from './system'
 
 /**
  * App updates. Opt-in: with "automatic" off, the register never contacts the update server by itself.
  * With it on, an update is downloaded in the background (resuming after a lost connection), its fingerprint is
- * checked, and it is put in place the next time the register opens: never in the middle of a day.
+ * checked, and it is put in place when someone presses Restart, or the next time the register opens: never by itself during the day.
  */
 const FIRST_MS = 3 * 60_000, EVERY_MS = 6 * 3_600_000, IDLE_MS = 60_000
 const dirOf = (dataDir: string): string => join(dataDir, 'updates')
@@ -181,6 +182,8 @@ export function updatesService(ctx: Ctx) {
     },
     'updates.install': async () => {
       real()
+      // With automatic updates the owner already agreed (closing and opening the register installs too), so staff may choose the moment.
+      if (!ctx.settings().updates.auto && !can(ctx.actor().role, 'manageSettings') && !can(ctx.approvedBy?.role, 'manageSettings')) throw new AppError('PERMISSION', 'The owner needs to approve this.', 'Le propriétaire doit approuver cette action.', 'manageSettings')
       const r = readReady(ctx.platform.dataDir)
       if (!r || !newer(r.version, ctx.platform.version)) throw new AppError('NOT_FOUND', 'There is no update to install.', 'Il n’y a aucune mise à jour à installer.')
       if (cardBusy(ctx)) throw new AppError('CONFLICT', 'A card payment is not finished. Finish it first, then update.', 'Un paiement par carte n’est pas terminé. Terminez-le avant la mise à jour.')

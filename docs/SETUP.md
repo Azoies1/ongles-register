@@ -60,7 +60,7 @@ The register backs itself up every few hours on the same Mac. That doesn't help 
 
 **Settings → Updates**. Nothing is downloaded unless you ask.
 
-- **Get updates automatically** (off by default): new versions download in the background and are installed the next time the register opens, never during the day. A lost connection only pauses the download.
+- **Get updates automatically** (off by default): new versions download in the background. When one is ready, a small **Update ready** card appears between customers, never during a sale: **Restart** installs it, **Later** reminds you in 2 hours. If nobody presses Restart, it is installed the next time the register opens. A lost connection only pauses the download.
 - **Look for an update**: do it by hand.
 - **Update from a file**: choose the `Register-…-mac.zip` or `Register-…-x64.zip` you were given.
 

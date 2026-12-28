@@ -1,5 +1,8 @@
 // A day at the salon, clicked through the real app. Linux: xvfb-run -a npm run e2e
 import assert from 'node:assert/strict'
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { launch } from './drive.mjs'
 
 const a = await launch({ demo: true })
@@ -48,6 +51,32 @@ await b.signIn('Sophie', '3333')
 await assert.rejects(b.call('settings.update', { language: 'fr' }), /manager/i)
 await b.close()
 assert.deepEqual([...a.errors, ...b.errors].filter((e) => !/manager/i.test(e)), [])
+
+// "Update ready" waits for a quiet moment, never shows during a sale, comes back two hours after "Later", and restarts.
+const dir = mkdtempSync(join(tmpdir(), 'register-'))
+mkdirSync(join(dir, 'updates'))
+writeFileSync(join(dir, 'updates', 'ready.json'), JSON.stringify({ version: '99.0.0', app: dir, install: true }))
+const u = await launch({ dataDir: dir, settings: { updates: { auto: true } } })
+await u.page.clock.install()
+await u.page.reload(); await u.page.waitForSelector('.rail-news')
+const card = u.page.locator('.update-prompt'), pass = (minutes) => u.page.clock.runFor(minutes * 60_000)
+await pass(0.4); assert.equal(await card.count(), 0)
+await pass(0.2); assert.equal(await card.count(), 1)
+if (process.env.SHOTS) await u.page.screenshot({ path: join(process.env.SHOTS, 'update.png') })
+await u.page.click('.register-tile:not(:has(.register-ask)):not(:has-text("+")) >> nth=0')
+await u.page.waitForSelector('.register-line'); assert.equal(await card.count(), 0)
+await pass(5); assert.equal(await card.count(), 0)
+await u.page.click('.register-remove'); await u.page.waitForSelector('.register-line', { state: 'detached' })
+await pass(1); await card.getByText('Later').click(); assert.equal(await card.count(), 0)
+for (let i = 0; i < 119; i++) { await pass(1); if (i % 5 === 0) await u.page.mouse.move(300 + i, 300) } // moving, so it does not lock
+assert.equal(await card.count(), 0)
+await pass(2); assert.equal(await card.count(), 1)
+await u.app.evaluate(({ app }) => { app.relaunch = () => {} })
+const closed = new Promise((ok) => u.app.process().once('exit', ok))
+await card.getByText('Restart').click()
+await closed
+assert.equal(readdirSync(join(dir, 'backups')).length, 1)
+assert.deepEqual(u.errors, [])
 
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
