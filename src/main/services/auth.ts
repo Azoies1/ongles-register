@@ -8,6 +8,7 @@ import { defaultSettings, merge } from '@shared/defaults'
 import { AppError, type Ctx } from '../context'
 import { terminals } from '../adapters/terminals'
 import { appointmentAdapters } from '../adapters/appointments'
+import { teamAdapters } from '../adapters/team'
 import { taxesFor } from '@shared/regions'
 import { addProfile, allProfiles, toProfile, validCategories } from './profiles'
 import { catalogService } from './catalog'
@@ -52,9 +53,9 @@ function failed(ctx: Ctx, key: string, who: string): void {
 }
 
 // ---------- staff rows ----------
-interface StaffRow { id: string; name: string; role: Role; color: string; active: number; commission_pct: number; external_id: string | null; pin_hash: string | null }
+export interface StaffRow { id: string; name: string; role: Role; color: string; active: number; commission_pct: number; external_id: string | null; pin_hash: string | null; external_name: string | null; external_active: number | null }
 const toStaff = (r: StaffRow): Staff => ({ id: r.id, name: r.name, role: r.role, color: r.color, active: !!r.active, commissionPct: r.commission_pct, externalId: r.external_id, hasPin: !!r.pin_hash })
-const staffRows = (ctx: Ctx, includeInactive = false): StaffRow[] =>
+export const staffRows = (ctx: Ctx, includeInactive = false): StaffRow[] =>
   ctx.db.prepare(`SELECT * FROM staff ${includeInactive ? '' : 'WHERE active = 1'} ORDER BY name COLLATE NOCASE`).all() as StaffRow[]
 const staffRow = (ctx: Ctx, id: string): StaffRow | undefined => ctx.db.prepare('SELECT * FROM staff WHERE id = ?').get(id) as StaffRow | undefined
 const privileged = (role: Role, active: boolean | number): boolean => !!active && role !== 'staff'
@@ -103,6 +104,8 @@ function saveStaff(ctx: Ctx, input: In<'staff.save'>): Staff {
   ctx.db.prepare(`INSERT INTO staff (id,name,role,color,active,commission_pct,external_id,pin_hash,created_at) VALUES (?,?,?,?,?,?,?,?,?)
     ON CONFLICT(id) DO UPDATE SET name=excluded.name, role=excluded.role, color=excluded.color, active=excluded.active, commission_pct=excluded.commission_pct, external_id=excluded.external_id, pin_hash=excluded.pin_hash`)
     .run(id, name, role, color, active ? 1 : 0, commission, externalId, hash, ctx.now())
+  // another person in the team system: forget what was known about the previous one
+  if (old && externalId !== old.external_id) ctx.db.prepare('UPDATE staff SET external_name = NULL, external_active = NULL WHERE id = ?').run(id)
   ctx.audit(old ? 'staff.update' : 'staff.add', `${name} (${role}${active ? '' : ', inactive'}${pin ? ', new PIN' : ''})`)
   if (pin) tries.get(ctx)?.delete(id)
   const saved = toStaff(staffRow(ctx, id) as StaffRow)
@@ -148,7 +151,7 @@ function validateSettings(s: Settings): void {
     || !s.sale.discountPresets.every((n) => int(n, 0, 100)) || !s.tips.presets.every((n) => int(n, 0, 100)) || !int(s.appointments.syncMinutes, 1, 1440) || !int(s.backup.keep, 1, 10_000)) invalid()
 }
 
-const SECRET_KEY = /^(terminal|appointments)\.[a-z]+\.[A-Za-z]+$/
+const SECRET_KEY = /^(terminal|appointments|team)\.[a-z]+\.[A-Za-z]+$/
 const infos = (list: unknown): AdapterInfo[] => Object.values(list as Record<string, { info: AdapterInfo }>).map((a) => a.info)
 
 // ---------- practice mode ----------
@@ -255,7 +258,7 @@ export function authService(ctx: Ctx) {
       ctx.audit('settings.secret', `${key} ${value.trim() ? 'saved' : 'removed'}`)
     },
     'settings.secrets': () => Object.fromEntries((ctx.db.prepare('SELECT key FROM secrets').all() as { key: string }[]).map((r) => [r.key, true])),
-    'settings.adapters': () => ({ terminals: infos(terminals), appointments: infos(appointmentAdapters) }),
+    'settings.adapters': () => ({ terminals: infos(terminals), appointments: infos(appointmentAdapters), teams: infos(teamAdapters) }),
 
     'staff.list': ({ includeInactive }) => staffRows(ctx, includeInactive).map((r) => (can(ctx.session?.role, 'viewReports') ? toStaff(r) : { ...toStaff(r), commissionPct: 0 })),
     'staff.save': (input) => ctx.db.transaction(() => saveStaff(ctx, input))()

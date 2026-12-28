@@ -1,15 +1,15 @@
-// Card terminal and appointment system. The forms come from settings.adapters, so a new provider needs no screen.
+// Card terminal, appointment system and team list. The forms come from settings.adapters, so a new provider needs no screen.
 import { useState } from 'react'
-import { PlugZap, RefreshCw } from 'lucide-react'
+import { IdCard, PlugZap, RefreshCw } from 'lucide-react'
 import type { AdapterInfo } from '@shared/types'
-import { useSettings } from '@/lib/app'
+import { go, useSettings } from '@/lib/app'
 import { attempt, call, useCall } from '@/lib/api'
 import { L } from '@/lib/i18n'
 import { confirm } from '@/ui/overlays'
 import { Button, Field, Input, Segmented } from '@/ui/kit'
 import { markSaved, save, SavedInput } from './parts'
 
-type Kind = 'terminal' | 'appointments'
+type Kind = 'terminal' | 'appointments' | 'team'
 
 export function Terminal(): JSX.Element {
   const { terminal } = useSettings()
@@ -46,6 +46,18 @@ export function Appointments(): JSX.Element {
   </>
 }
 
+/** An add-on, turned on in Features. */
+export function Team(): JSX.Element | null {
+  const { team } = useSettings()
+  const adapter = useCall('settings.adapters', undefined).data?.teams.find((a) => a.id === team.provider)
+  if (!adapter) return null
+  return <>
+    <p className="muted">{L(`New people, names and departures are copied from ${adapter.name}. Roles and PINs stay in the register, and owners are never removed. Bookings are not copied.`, `Les arrivées, les noms et les départs sont copiés de ${adapter.name}. Les rôles et les NIP restent dans la caisse, et les propriétaires ne sont jamais retirés. Les rendez-vous ne sont pas copiés.`)}</p>
+    <Form kind="team" adapter={adapter} config={team.config} />
+    <div><Button icon={IdCard} onClick={() => go('staff')}>{L('See the team', 'Voir l’équipe')}</Button></div>
+  </>
+}
+
 function Picker({ title, list, value, label, help, onPick }: { title: string; list: AdapterInfo[]; value: string; label: (a: AdapterInfo) => string; help: (a: AdapterInfo) => string; onPick: (id: string) => void }): JSX.Element {
   return <div className="settings-choices" role="radiogroup" aria-label={title}>
     {list.map((a) => <button type="button" key={a.id} role="radio" aria-checked={a.id === value} className="settings-choice" onClick={() => onPick(a.id)}><b>{label(a)}</b><small>{help(a)}</small></button>)}
@@ -56,7 +68,7 @@ function Form({ kind, adapter, config, children }: { kind: Kind; adapter: Adapte
   const secrets = useCall('settings.secrets', undefined)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null), [busy, setBusy] = useState(false)
   if (!adapter) return null
-  const test = async (): Promise<void> => { setBusy(true); setResult(null); setResult((await attempt(call('integrations.test', { kind }))) ?? null); setBusy(false) }
+  const test = async (): Promise<void> => { setBusy(true); setResult(null); setResult((await attempt(kind === 'team' ? call('team.sync') : call('integrations.test', { kind }))) ?? null); setBusy(false) }
   return <>
     <div className="panel stack">
       {adapter.fields.map((f) => f.secret
@@ -64,7 +76,7 @@ function Form({ kind, adapter, config, children }: { kind: Kind; adapter: Adapte
         : <Field key={adapter.id + f.key} label={L(f.label, f.labelFr)} help={L(f.help ?? '', f.helpFr ?? '')}><SavedInput live placeholder={f.placeholder} value={config[f.key] ?? ''} onSave={(v) => save({ [kind]: { config: { [f.key]: v.trim() } } })} /></Field>)}
       {children}
     </div>
-    <div><Button kind="primary" icon={PlugZap} busy={busy} onClick={() => void test()}>{L('Test connection', 'Tester la connexion')}</Button></div>
+    <div>{kind === 'team' ? <Button kind="primary" icon={RefreshCw} busy={busy} onClick={() => void test()}>{L('Update the team now', 'Mettre l’équipe à jour')}</Button> : <Button kind="primary" icon={PlugZap} busy={busy} onClick={() => void test()}>{L('Test connection', 'Tester la connexion')}</Button>}</div>
     {result && <p role="status" className={`notice ${result.ok ? 'good' : 'bad'}`}>{result.message}</p>}
   </>
 }

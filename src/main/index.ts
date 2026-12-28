@@ -13,6 +13,7 @@ import { startUpdates, takePending } from './services/updates'
 import { blocked, bundleOf, swapAfterExit, unpack } from './installer'
 import { recoverAttempts } from './services/checkout'
 import { startAppointmentSync } from './services/appointments'
+import { startTeamSync } from './services/team'
 
 // Tests point the register at a throw-away folder (and get their own single-instance lock).
 const override = process.env.REGISTER_DATA_DIR
@@ -204,7 +205,7 @@ function start(): void {
 
   recoverAttempts(ctx).catch((e) => console.error('recover', e))
   // Practice mode has no keys and must never touch the real backups.
-  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startBackups(ctx), startUpdates(ctx))
+  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startBackups(ctx), startUpdates(ctx))
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()

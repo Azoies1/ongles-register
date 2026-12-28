@@ -17,7 +17,7 @@ profiles       one JSON file per store
 
 **A new card terminal** — Implement `TerminalAdapter` (`src/main/adapters/types.ts`) and list it in `adapters/terminals/index.ts`. Settings builds its form from the adapter's `fields`. Read the rules in that file first: `NotSentError` only when the request *certainly* never left.
 
-**A new appointment system** — Same idea with `AppointmentAdapter`.
+**A new appointment system** — Same idea with `AppointmentAdapter`. **A new team list**: `TeamAdapter`; it shows up under Settings → Features → Add-ons.
 
 **A database change** — Append to `migrations` in `src/main/db/schema.ts`. Never edit an old step: stores already ran it.
 

@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { IdCard, KeyRound, Plus, UserRoundX } from 'lucide-react'
 import type { Role, Staff } from '@shared/types'
 import { app, boot, refreshStaff } from '@/lib/app'
-import { attempt, call, useCall } from '@/lib/api'
+import { attempt, call, useCall, useEvent } from '@/lib/api'
 import { L } from '@/lib/i18n'
 import { confirm, toast } from '@/ui/overlays'
 import { Avatar, Badge, Button, Field, Input, Modal, Page, PinPad, Segmented, } from '@/ui/kit'
 import type { ScreenModule } from '../types'
 import { palette, Swatches } from '../settings/parts'
+import { Sync } from './Sync'
 import './style.css'
 
 const roleName = (r: Role): string => ({ owner: L('Owner', 'Propriétaire'), manager: L('Manager', 'Gérant'), staff: L('Staff', 'Employé') })[r]
@@ -20,6 +21,7 @@ const roleCan = (r: Role): string => ({
 function Screen(): JSX.Element {
   const [all, setAll] = useState(false), [editing, setEditing] = useState<Staff | 'new' | null>(null)
   const { data, reload } = useCall('staff.list', { includeInactive: true })
+  useEvent('team', reload)
   const people = (data ?? []).filter((s) => all || s.active)
   const gone = (data ?? []).some((s) => !s.active)
   return (
@@ -27,6 +29,7 @@ function Screen(): JSX.Element {
       {gone && <Button kind="quiet" aria-pressed={all} onClick={() => setAll(!all)}>{all ? L('Hide people who left', 'Masquer les anciens') : L('Show people who left', 'Voir les anciens')}</Button>}
       <Button kind="primary" icon={Plus} onClick={() => setEditing('new')}>{L('Add a person', 'Ajouter une personne')}</Button>
     </>}>
+      <Sync />
       <div className="staff-grid">
         {people.map((s) => <button type="button" key={s.id} className="staff-card" onClick={() => setEditing(s)}>
           <span className="row"><Avatar name={s.name} color={s.color} size={52} /><span className="grow"><h2 className="ellipsis">{s.name}</h2><Badge tone="accent">{roleName(s.role)}</Badge></span></span>
