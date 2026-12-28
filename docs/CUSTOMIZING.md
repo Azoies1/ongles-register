@@ -37,8 +37,9 @@ The app in **Applications** can be deleted and replaced at any time. This folder
 
 ## Publishing an update
 
-1. Raise `version` in `package.json` and push.
-2. `git tag v0.3.1 && git push origin v0.3.1`
-3. The **Mac app** workflow builds it and makes a GitHub release. Registers look at the latest release, compare the version, and check the file's SHA-256 fingerprint before installing.
+1. Raise `version` in `package.json` and merge to `main`.
+2. The **Mac app** workflow tests it, builds it, starts it once and makes a GitHub release. A version that is already published is skipped. Registers look at the latest release, compare the version, and check the file's SHA-256 fingerprint before installing.
+
+So every new version number on `main` goes out to the registers that opted in: merge only what is finished.
 
 **The releases must be public**: registers have no GitHub account. While the repository is private, use **Update from a file**. Anyone who can publish a release can change what runs on every register that opted in, so protect that GitHub account with two-factor sign-in.
