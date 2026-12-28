@@ -17,7 +17,7 @@ export interface Api {
   'settings.update': [T.DeepPartial<T.Settings>, T.Settings]
   'settings.setSecret': [{ key: string; value: string }, void]
   'settings.secrets': [void, Record<string, boolean>]
-  'settings.adapters': [void, { terminals: T.AdapterInfo[]; appointments: T.AdapterInfo[] }]
+  'settings.adapters': [void, { terminals: T.AdapterInfo[]; appointments: T.AdapterInfo[]; teams: T.AdapterInfo[] }]
 
   'catalog.list': [{ includeInactive?: boolean }, { categories: T.Category[]; items: T.Item[] }]
   'catalog.saveCategory': [Partial<T.Category> & { name: string }, T.Category]
@@ -32,6 +32,11 @@ export interface Api {
   'staff.list': [{ includeInactive?: boolean }, T.Staff[]]
   /** pin optional on update; 4-6 digits */
   'staff.save': [Partial<Omit<T.Staff, 'hasPin'>> & { name: string; pin?: string }, T.Staff]
+
+  'team.state': [void, T.TeamState]
+  'team.sync': [void, { ok: boolean; message: string }]
+  /** Answer a TeamQuestion: this register person, or null for someone new. */
+  'team.match': [{ externalId: string; staffId: T.ID | null }, void]
 
   'customers.search': [{ query: string; limit?: number }, T.Customer[]]
   'customers.get': [{ id: T.ID }, { customer: T.Customer; sales: T.SaleSummary[] }]
@@ -112,7 +117,7 @@ export type In<C extends Channel> = Api[C][0]
 export type Out<C extends Channel> = Api[C][1]
 export type Handlers = { [C in Channel]: (input: In<C>) => Out<C> | Promise<Out<C>> }
 
-export interface Events { attempt: T.TerminalAttempt; appointments: null; settings: T.Settings; locked: null; updates: T.UpdateState }
+export interface Events { attempt: T.TerminalAttempt; appointments: null; team: null; settings: T.Settings; locked: null; updates: T.UpdateState }
 
 export type ErrorCode = 'PERMISSION' | 'INVALID' | 'NOT_FOUND' | 'CONFLICT' | 'NO_SHIFT' | 'INTERNAL'
 /** Errors carry both languages; the screen picks one. */

@@ -143,6 +143,7 @@ export interface Settings {
   printer: { driver: 'none' | 'network' | 'usb'; host: string; port: number; queue: string; widthChars: 48 | 42 | 32; codepage: number; accents: boolean; openDrawerOnCash: boolean; drawerPin: 0 | 1 }
   terminal: { provider: string; /** provider specific */ config: Record<string, string> }
   appointments: { provider: string; config: Record<string, string>; syncMinutes: number }
+  /** where the team list comes from; apart from bookings, with its own key */ team: { provider: string; config: Record<string, string> }
   backup: { folder: string | null; keep: number }
   /** the owner said yes to automatic updates */ updates: { auto: boolean }
 }
@@ -153,6 +154,9 @@ export type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K i
 export interface Profile { id: string; label: string; description: string; settings: DeepPartial<Settings>; province?: string; categories: ProfileCategory[] }
 export interface ProfileCategory { name: string; nameFr: string; color: string; items: { name: string; nameFr: string; kind: ItemKind; priceCents: number | null; priceFrom?: boolean; addon?: boolean; /** category names */ addonWith?: string[]; card?: ItemCard; durationMin?: number; /** only when different from the usual taxes */ taxIds?: string[]; /** the service's id in the appointment system */ externalId?: string }[] }
 
+/** Someone in the team system who may already be in the register under a shorter name: a person decides. */
+export interface TeamQuestion { externalId: string; name: string; matches: { id: ID; name: string }[] }
+export interface TeamState { provider: string | null; syncedAt: string | null; error: string | null; questions: TeamQuestion[]; /** owners who left the team system; only a person can remove an owner */ owners: string[] }
 export interface AuditEntry { id: number; at: string; staffName: string; action: string; detail: string }
 export interface UpdateState { version: string; status: 'idle' | 'checking' | 'downloading' | /** seen, but it cannot be installed from here */ 'found' | 'ready'; next: string | null; notes: string; percent: number; error: { code: string; en: string; fr: string } | null; checkedAt: string | null }
 export interface PrintResult { ok: boolean; message: string }

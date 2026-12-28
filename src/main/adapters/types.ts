@@ -22,6 +22,14 @@ export interface TerminalAdapter {
 }
 export class NotSentError extends Error {}
 
+/** One person as the other system knows them. Never a role or a PIN: those belong to the register. */
+export interface TeamMember { externalId: string; givenName: string; familyName: string; active: boolean }
+export interface TeamAdapter {
+  info: AdapterInfo
+  /** Everyone, including people who left. Must throw rather than return part of the list. */
+  fetchTeam(env: AdapterEnv): Promise<TeamMember[]>
+}
+
 export interface AppointmentAdapter {
   info: AdapterInfo
   fetchRange(env: AdapterEnv, from: Date, to: Date): Promise<Omit<Appointment, 'ticketId' | 'saleId'>[]>

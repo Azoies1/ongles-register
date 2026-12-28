@@ -12,6 +12,7 @@ export const defaultSettings: Settings = {
   printer: { driver: 'none', host: '', port: 9100, queue: '', widthChars: 48, codepage: 16, accents: true, openDrawerOnCash: true, drawerPin: 0 },
   terminal: { provider: 'manual', config: {} },
   appointments: { provider: 'none', config: {}, syncMinutes: 5 },
+  team: { provider: 'none', config: {} },
   backup: { folder: null, keep: 60 },
   updates: { auto: false }
 }

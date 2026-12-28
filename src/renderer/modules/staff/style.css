@@ -4,3 +4,4 @@
 .staff-edit{justify-self:end;margin-top:auto;font-weight:600;color:var(--accent-ink)}
 .staff-left{margin-right:auto}
 .staff-advanced summary{cursor:pointer;font-weight:600;min-height:2.75rem;display:flex;align-items:center}
+.staff-sync{margin-bottom:1.25rem}

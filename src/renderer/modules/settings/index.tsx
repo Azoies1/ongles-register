@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
-import { Archive, CalendarDays, CreditCard, DownloadCloud, Dumbbell, History, Info, Palette, Percent, Printer, ReceiptText, ShoppingBag, Store, ToggleRight, type LucideIcon } from 'lucide-react'
+import { Archive, CalendarDays, CreditCard, DownloadCloud, Dumbbell, History, Info, Palette, Percent, Printer, ReceiptText, ShoppingBag, Store, ToggleRight, Users, type LucideIcon } from 'lucide-react'
 import { Settings as Gear } from 'lucide-react'
-import { app } from '@/lib/app'
+import { app, useSettings } from '@/lib/app'
 import { L } from '@/lib/i18n'
 import { Page } from '@/ui/kit'
 import type { ScreenModule } from '../types'
@@ -12,7 +12,7 @@ import { Updates } from './updates'
 import { Selling } from './selling'
 import { Receipt } from './receipt'
 import { PrinterSection } from './printer'
-import { Appointments, Terminal } from './connections'
+import { Appointments, Team, Terminal } from './connections'
 import { About, Activity, Backups, Practice } from './system'
 import './style.css'
 
@@ -26,6 +26,7 @@ const sections: { id: string; label: [string, string]; icon: LucideIcon; Body: C
   { id: 'printer', label: ['Printer & drawer', 'Imprimante et tiroir'], icon: Printer, Body: PrinterSection },
   { id: 'terminal', label: ['Card terminal', 'Terminal de paiement'], icon: CreditCard, Body: Terminal },
   { id: 'appointments', label: ['Appointments', 'Rendez-vous'], icon: CalendarDays, Body: Appointments },
+  { id: 'team', label: ['Team add-on', 'Extra Équipe'], icon: Users, Body: Team },
   { id: 'backups', label: ['Backups', 'Sauvegardes'], icon: Archive, Body: Backups },
   { id: 'updates', label: ['Updates', 'Mises à jour'], icon: DownloadCloud, Body: Updates },
   { id: 'practice', label: ['Practice mode', 'Mode pratique'], icon: Dumbbell, Body: Practice },
@@ -37,12 +38,14 @@ function Screen(): JSX.Element {
   const wanted = app.use((s) => s.params.section)
   const [id, setId] = useState(wanted ?? 'store')
   useEffect(() => { if (wanted) setId(wanted) }, [wanted])
-  const current = sections.find((s) => s.id === id) ?? sections[0]
+  const teamOn = useSettings().team.provider !== 'none'
+  const shown = sections.filter((s) => s.id !== 'team' || teamOn)
+  const current = shown.find((s) => s.id === id) ?? shown[0]
   return (
     <Page title={L('Settings', 'Réglages')} actions={<SavedMark />}>
       <div className="settings">
         <nav className="settings-nav" aria-label={L('Settings sections', 'Sections des réglages')}>
-          {sections.map((s) => <button type="button" key={s.id} aria-current={s === current ? 'page' : undefined} onClick={() => setId(s.id)}><s.icon size={20} aria-hidden />{L(...s.label)}</button>)}
+          {shown.map((s) => <button type="button" key={s.id} aria-current={s === current ? 'page' : undefined} onClick={() => setId(s.id)}><s.icon size={20} aria-hidden />{L(...s.label)}</button>)}
         </nav>
         <div className="settings-body" key={current.id}><h2>{L(...current.label)}</h2><current.Body /></div>
       </div>

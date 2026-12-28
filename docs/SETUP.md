@@ -52,6 +52,24 @@ Refunds to a card are done on the terminal, then recorded in the register.
 
 The register only reads the schedule. Change bookings in Square as usual. Square may require a paid Appointments plan for some of this access.
 
+### Add-on: the same team as in Square
+
+Off unless you turn it on. It is separate from bookings and works without them.
+
+1. In the [Square Developer Console](https://developer.squareup.com/apps), create an application (any name). Open it, choose **Credentials**, then **Production**, and **Show** the access token. It gives full access to the Square account: paste it only into the register, never in a message.
+2. In the register: **Settings → Features → Add-ons → Team from Square**, then **Set it up**, paste the token, **Save**, **Update the team now**.
+3. Open **Team**. If someone is there under a shorter name, say who they are. Then give new people a PIN.
+
+| In Square | In the register, within half an hour |
+|---|---|
+| Someone is added | They appear as staff, without a PIN |
+| A name changes | It changes here too; past sales stay with the person |
+| Someone is deactivated | They can't sign in, and their PIN is erased. Sales, tips and reports stay. Someone at the register at that moment can finish first |
+| They are activated again | They are back, and need a new PIN |
+| An owner is deactivated | Nothing, except a note on the Team screen: only a person can remove an owner |
+
+Nothing is ever changed in Square. Without internet, the team stays as it is.
+
 ## 6. Backups
 
 The register backs itself up every few hours on the same Mac. That doesn't help if the Mac breaks, so choose a second place in **Settings → Backups**: a USB key that stays plugged in, or an iCloud Drive folder.

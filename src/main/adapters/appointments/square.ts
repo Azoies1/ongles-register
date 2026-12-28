@@ -1,37 +1,8 @@
 import type { Appointment } from '@shared/types'
+import { call, locations, say } from '../square'
 import type { AdapterEnv, AppointmentAdapter } from '../types'
 
-/** Read-only: this file only ever reads from Square (the POSTs are Square's way of asking for many records). */
-const BASE = 'https://connect.squareup.com/v2'
-const VERSION = '2025-01-23'
-const WINDOW_MS = 31 * 86_400_000
-
-const say = (env: AdapterEnv, en: string, fr: string): string => (env.config.lang === 'fr' ? fr : env.config.lang === 'en' ? en : `${en} / ${fr}`)
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
-async function call(env: AdapterEnv, path: string, body?: unknown): Promise<any> {
-  const token = (env.secret('accessToken') ?? '').trim()
-  if (!token) throw new Error(say(env, 'Enter the Square access token in Settings first.', 'Entrez d’abord le jeton d’accès Square dans les Réglages.'))
-  let res: Response
-  try {
-    res = await env.fetch(BASE + path, {
-      method: body ? 'POST' : 'GET',
-      headers: { Authorization: `Bearer ${token}`, 'Square-Version': VERSION, ...(body ? { 'content-type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(12_000)
-    })
-  } catch {
-    throw new Error(say(env, 'Could not reach Square. Check the internet connection; the last appointments stay on screen.', 'Impossible de joindre Square. Vérifiez la connexion Internet; les derniers rendez-vous restent affichés.'))
-  }
-  if (res.status === 401) throw new Error(say(env, 'Square refused the access token. Copy it again from the Square Developer page.', 'Square a refusé le jeton d’accès. Copiez-le de nouveau à partir de la page Développeur de Square.'))
-  if (res.status === 403) throw new Error(say(env, 'This Square token is not allowed to read appointments. Give it the appointments permission.', 'Ce jeton Square n’a pas le droit de lire les rendez-vous. Accordez-lui l’autorisation des rendez-vous.'))
-  if (!res.ok) throw new Error(say(env, `Square answered with error ${res.status}. It will be tried again.`, `Square a répondu avec l’erreur ${res.status}. Un nouvel essai aura lieu.`))
-  return res.json()
-}
-
-async function locations(env: AdapterEnv): Promise<{ id: string; name: string; status: string }[]> {
-  return (await call(env, '/locations')).locations ?? []
-}
 async function locationId(env: AdapterEnv): Promise<string> {
   const chosen = (env.config.locationId ?? '').trim()
   if (chosen) return chosen
@@ -39,6 +10,8 @@ async function locationId(env: AdapterEnv): Promise<string> {
   if (!first) throw new Error(say(env, 'No active location was found in Square.', 'Aucun établissement actif n’a été trouvé dans Square.'))
   return first.id
 }
+
+const WINDOW_MS = 31 * 86_400_000
 
 const chunk = <X>(list: X[], size: number): X[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
 const unique = (list: unknown[]): string[] => [...new Set(list.filter((x): x is string => typeof x === 'string' && !!x))]

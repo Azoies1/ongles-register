@@ -25,3 +25,4 @@
 
 .settings-region{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem;align-items:end}.settings-push{margin-left:auto}
 .settings-progress{width:100%;height:.75rem;accent-color:var(--accent)}.settings-notes{white-space:pre-wrap;max-height:12rem;overflow:auto;padding:.875rem 1rem;border-radius:var(--r);background:var(--sunken);user-select:text}
+.settings-setup{padding-top:1rem}

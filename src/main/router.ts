@@ -13,6 +13,7 @@ import { shiftsService } from './services/shifts'
 import { reportsService } from './services/reports'
 import { printingService } from './services/printing'
 import { appointmentsService } from './services/appointments'
+import { teamService } from './services/team'
 import { systemService } from './services/system'
 import { updatesService } from './services/updates'
 
@@ -20,7 +21,7 @@ import { updatesService } from './services/updates'
 export function createHandlers(ctx: Ctx): Handlers {
   return {
     ...authService(ctx), ...catalogService(ctx), ...customersService(ctx), ...ticketsService(ctx), ...checkoutService(ctx), ...salesService(ctx),
-    ...giftcardsService(ctx), ...shiftsService(ctx), ...reportsService(ctx), ...printingService(ctx), ...appointmentsService(ctx), ...systemService(ctx), ...updatesService(ctx)
+    ...giftcardsService(ctx), ...shiftsService(ctx), ...reportsService(ctx), ...printingService(ctx), ...appointmentsService(ctx), ...teamService(ctx), ...systemService(ctx), ...updatesService(ctx)
   }
 }
 /** The single door between screens and data: checks permission, runs the handler, never leaks a raw error. */

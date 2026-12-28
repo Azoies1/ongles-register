@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { DownloadCloud, Lock } from 'lucide-react'
 import './ui/base.css'
 import { can } from '@shared/permissions'
-import { app, applySettings, boot, go } from './lib/app'
+import { app, applySettings, boot, go, refreshStaff } from './lib/app'
 import { attempt, call, useEvent } from './lib/api'
 import { L } from './lib/i18n'
 import { modules } from './modules'
@@ -56,6 +56,7 @@ function Shell(): JSX.Element {
 function App(): JSX.Element | null {
   const s = app.use((x) => x)
   useEvent('settings', applySettings)
+  useEvent('team', () => void attempt(refreshStaff()))
   useEffect(() => { void attempt(boot()) }, [])
   if (!s.ready) return null
   return <><Guard>{!s.setupDone ? <Setup /> : !s.session ? <Login /> : <Shell />}</Guard><Overlays /></>

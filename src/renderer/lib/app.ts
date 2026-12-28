@@ -26,7 +26,7 @@ export async function boot(): Promise<void> {
   app.set({ setupDone: s.setupDone, practice: s.practice, staff: s.staff, session: s.session, shift: s.session ? await call('shift.current') : null, ready: true })
 }
 export async function refreshShift(): Promise<void> { app.set({ shift: await call('shift.current') }) }
-export async function refreshStaff(): Promise<void> { app.set({ staff: (await call('auth.state')).staff }) }
+export async function refreshStaff(): Promise<void> { const { staff, session } = await call('auth.state'); app.set({ staff, session }) }
 /** go('customers', { id }) opens a screen; screens read params with app.use(s => s.params) */
 export const go = (route: ModuleId, params: Record<string, string> = {}): void => app.set({ route, params })
 export const useSettings = (): Settings => app.use((s) => s.settings)
