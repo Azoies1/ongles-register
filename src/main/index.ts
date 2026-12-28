@@ -1,5 +1,5 @@
 // The Electron host: opens the data, shows the window, and passes calls to the router.
-import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, safeStorage, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, safeStorage, screen, session } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
@@ -16,6 +16,7 @@ import { recoverRefunds } from './services/refunds'
 import { cardBusy } from './services/tickets'
 import { startAppointmentSync } from './services/appointments'
 import { startTeamSync } from './services/team'
+import { fit, readPlace, savePlace } from './window'
 
 // Tests point the register at a throw-away folder (and get their own single-instance lock).
 const override = process.env.REGISTER_DATA_DIR
@@ -23,6 +24,7 @@ if (override) app.setPath('userData', join(override, 'electron'))
 
 let win: BrowserWindow | null = null
 let ctx: Ctx | null = null
+let rememberWindow = (): void => {}
 const stops: (() => void)[] = []
 
 function closeData(): void {
@@ -63,7 +65,7 @@ function makePlatform(dataDir: string): Platform {
       return r.canceled ? null : (r.filePaths[0] ?? null)
     },
     // a short delay lets the screen receive the answer to the call that asked for this
-    restart: () => { setTimeout(() => { closeData(); app.relaunch(); app.exit(0) }, 100) },
+    restart: () => { setTimeout(() => { rememberWindow(); closeData(); app.relaunch(); app.exit(0) }, 100) },
     quit: () => { setImmediate(() => app.quit()) }
   }
 }
@@ -159,14 +161,28 @@ function quitAnyway(): boolean {
   }) === 1
 }
 
-function createWindow(): void {
+function createWindow(dataDir: string): void {
+  const last = readPlace(dataDir)
   const w = new BrowserWindow({
-    width: 1280, height: 800, minWidth: 1100, minHeight: 700, show: false, backgroundColor: '#eef0f3',
+    width: 1280, height: 800, ...(last && fit(last.box, screen.getDisplayMatching(last.box).workArea)), minWidth: 1100, minHeight: 700, show: false, backgroundColor: '#eef0f3',
     webPreferences: { preload: join(__dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
   })
   win = w
-  w.once('ready-to-show', () => { w.maximize(); w.show() })
-  w.on('close', (e) => { if (!quitAnyway()) e.preventDefault() })
+  w.once('ready-to-show', () => { w.show(); if (last?.fullScreen) w.setFullScreen(true) })
+
+  // Saved shortly after each change as well as on closing, so a power cut does not lose it.
+  let box = w.getBounds(), timer: NodeJS.Timeout | undefined
+  rememberWindow = () => {
+    clearTimeout(timer)
+    if (w.isDestroyed()) return
+    const fullScreen = w.isFullScreen()
+    if (!fullScreen) box = w.getBounds() // in full screen, keep the size to go back to
+    savePlace(dataDir, { box, fullScreen })
+  }
+  const changed = (): void => { clearTimeout(timer); timer = setTimeout(rememberWindow, 1000) }
+  w.on('resize', changed); w.on('move', changed); w.on('enter-full-screen', changed); w.on('leave-full-screen', changed)
+
+  w.on('close', (e) => { if (quitAnyway()) rememberWindow(); else e.preventDefault() })
   w.on('closed', () => { win = null })
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e, url) => { if (url !== w.webContents.getURL()) e.preventDefault() })
@@ -202,7 +218,7 @@ function start(): void {
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] }
   ]))
-  createWindow()
+  createWindow(dataDir)
   powerSaveBlocker.start('prevent-display-sleep')
 
   recoverAttempts(ctx).catch((e) => console.error('recover', e))

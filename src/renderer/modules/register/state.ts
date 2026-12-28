@@ -1,6 +1,7 @@
 // The ticket being built. Kept outside React so it survives switching screens,
 // and written to the database on every change so a power cut loses nothing.
 import type { Checkout, Discount, ID, Item, Sale, Ticket, TicketLine } from '@shared/types'
+import { allocate } from '@shared/pricing'
 import { app } from '@/lib/app'
 import { call, showError } from '@/lib/api'
 import { L, nameOf } from '@/lib/i18n'
@@ -135,22 +136,29 @@ export function addLine(line: Omit<TicketLine, 'id'>): void {
   const s = reg.get(), id = crypto.randomUUID()
   if (change({ lines: [...s.ticket.lines, { ...line, id }] })) reg.set({ lastLine: id, askLine: null })
 }
+/** With a team, each service is its own line: two manicures can be done by two people. */
+const ownLines = (kind: TicketLine['kind']): boolean => (kind === 'service' || kind === 'custom') && app.get().settings.sale.askStaffPerLine && app.get().staff.filter((x) => x.active).length > 1
 export function addItem(item: Item, unitCents: number): void {
   const s = reg.get(), service = item.kind === 'service'
   const team = app.get().staff.filter((x) => x.active)
   const staffId = service ? s.lastStaff ?? (team.length === 1 ? team[0].id : null) : null
   const ask = service && app.get().settings.sale.askStaffPerLine && !staffId
-  const follows = ask && item.addon && !!s.askLine
-  const same = s.ticket.lines.find((l) => l.itemId === item.id && l.unitCents === unitCents && l.staffId === staffId && !l.discount && !l.note)
+  // The same service again is often someone else's: it goes to the last person, and the names stay one tap away.
+  const own = ownLines(item.kind), again = own && s.ticket.lines.some((l) => l.itemId === item.id)
+  const follows = own && item.addon && !!s.askLine
+  const same = own ? undefined : s.ticket.lines.find((l) => l.itemId === item.id && l.unitCents === unitCents && l.staffId === staffId && !l.discount && !l.note)
   const id = same?.id ?? crypto.randomUUID()
   const lines = same ? s.ticket.lines.map((l) => (l === same ? { ...l, qty: l.qty + 1 } : l))
     : [...s.ticket.lines, { id, kind: item.kind, itemId: item.id, name: nameOf(item), qty: 1, unitCents, taxIds: item.taxIds, discount: null, staffId, note: '', giftCode: null }]
-  if (change({ lines })) reg.set({ lastLine: id, askLine: follows ? s.askLine : ask ? id : null, follow: follows ? [...s.follow, id] : [] })
+  if (change({ lines })) reg.set({ lastLine: id, askLine: follows ? s.askLine : ask || again ? id : null, follow: follows ? [...s.follow, id] : [] })
 }
 export function setLineStaff(lineId: ID, staffId: ID | null): void {
   const s = reg.get(), also = s.askLine === lineId ? s.follow : []
   const lines = s.ticket.lines.map((l) => (l.id === lineId || also.includes(l.id) ? { ...l, staffId } : l))
-  if (change({ lines })) reg.set({ askLine: null, follow: [], lastStaff: staffId ?? reg.get().lastStaff })
+  if (!change({ lines })) return
+  // two services added before any name: the answer to one leads to the question for the other
+  const next = staffId && s.askLine === lineId ? unnamed(reg.get().ticket)[0]?.id : undefined
+  reg.set({ askLine: next ?? null, follow: [], lastLine: next ?? reg.get().lastLine, lastStaff: staffId ?? reg.get().lastStaff })
 }
 /** Services and other amounts nobody is named on yet. */
 export const unnamed = (t: Ticket): TicketLine[] => t.lines.filter((l) => !l.staffId && (l.kind === 'service' || l.kind === 'custom'))
@@ -160,7 +168,11 @@ export function nameAll(staffId: ID | null): void {
 }
 export function updateLine(line: TicketLine): void {
   const before = reg.get().ticket.lines.find((l) => l.id === line.id)
-  if (change({ lines: reg.get().ticket.lines.map((l) => (l.id === line.id ? line : l)) })) reg.set({ askLine: null, lastLine: line.id, lastStaff: line.staffId && line.staffId !== before?.staffId ? line.staffId : reg.get().lastStaff })
+  const d = line.discount, n = ownLines(line.kind) ? line.qty : 1
+  const off = d?.type === 'amount' ? allocate(d.value, Array(n).fill(1)) : null
+  const parts = n === 1 ? [line] : Array.from({ length: n }, (_, i): TicketLine => ({ ...line, id: i ? crypto.randomUUID() : line.id, qty: 1, discount: d && off ? { ...d, value: off[i] } : d }))
+  const last = parts[n - 1].id
+  if (change({ lines: reg.get().ticket.lines.flatMap((l) => (l.id === line.id ? parts : [l])) })) reg.set({ askLine: n > 1 ? last : null, follow: [], lastLine: last, lastStaff: line.staffId && line.staffId !== before?.staffId ? line.staffId : reg.get().lastStaff })
 }
 export function removeLine(id: ID): void {
   if (change({ lines: reg.get().ticket.lines.filter((l) => l.id !== id) })) reg.set({ askLine: null })

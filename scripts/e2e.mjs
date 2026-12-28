@@ -1,6 +1,6 @@
 // A day at the salon, clicked through the real app. Linux: xvfb-run -a npm run e2e
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { launch } from './drive.mjs'
@@ -107,12 +107,29 @@ await pass(1); await card.getByText('Later').click(); assert.equal(await card.co
 for (let i = 0; i < 119; i++) { await pass(1); if (i % 5 === 0) await u.page.mouse.move(300 + i, 300) } // moving, so it does not lock
 assert.equal(await card.count(), 0)
 await pass(2); assert.equal(await card.count(), 1)
-await u.app.evaluate(({ app }) => { app.relaunch = () => {} })
+await u.app.evaluate(({ app, BrowserWindow }) => { app.relaunch = () => {}; BrowserWindow.getAllWindows()[0].setBounds({ x: 40, y: 30, width: 1150, height: 720 }) })
 const closed = new Promise((ok) => u.app.process().once('exit', ok))
 await card.getByText('Restart').click()
 await closed
 assert.equal(readdirSync(join(dir, 'backups')).length, 1)
 assert.deepEqual(u.errors, [])
+
+// The window comes back where it was: after that restart, after a normal close, and on screen if its place is gone.
+const placeFile = join(dir, 'window.json'), saved = () => JSON.parse(readFileSync(placeFile, 'utf8'))
+const opened = async (then) => {
+  const w = await launch({ setup: false, dataDir: dir, width: null })
+  const box = await w.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())
+  await then?.(w)
+  await w.close()
+  return box
+}
+const place = { x: 40, y: 30, width: 1150, height: 720 }
+assert.deepEqual(saved(), { box: place, fullScreen: false })
+assert.deepEqual(await opened((w) => w.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ x: 60, y: 50, width: 1120, height: 710 }))), place)
+assert.deepEqual(await opened(), { x: 60, y: 50, width: 1120, height: 710 })
+writeFileSync(placeFile, JSON.stringify({ box: { ...place, x: 9000, y: 9000 }, fullScreen: false }))
+const found = await opened((w) => w.app.evaluate(({ screen }) => screen.getPrimaryDisplay().workArea).then((a) => Object.assign(place, { x: a.x + a.width - 1150, y: a.y + a.height - 720 })))
+assert.deepEqual(found, place)
 
 // Cash: half with a bill and its change, the rest exact in one tap. The drawer adds up to the cent.
 const k = await launch({ demo: true })
@@ -138,6 +155,31 @@ assert.equal(await shown('.modal .register-huge'), change)
 assert.equal((await k.call('shift.report', {})).expectedCents, drawer + half + rest)
 await k.close()
 assert.deepEqual(k.errors, [])
+
+// Two of the same service, each done by someone else.
+const w = await launch({ demo: true })
+const ring = () => w.page.click('.register-tile:not(:has(.register-ask)):not(:has-text("+")) >> nth=0')
+const name = (who) => w.page.click(`.register-whorow button:has-text("${who}")`)
+const people = () => w.page.locator('.register-line .register-who').evaluateAll((all) => all.map((b) => b.lastChild.textContent))
+const clear = async () => { await w.page.click('.register-secondary button:has-text("Clear")'); await w.page.click('.modal button:has-text("Clear ticket")'); await w.page.waitForSelector('.register-line', { state: 'detached' }) }
+await clear()
+await ring(); await name('Sophie'); await ring()
+assert.deepEqual(await people(), ['Sophie', 'Sophie'])
+assert.equal(await w.page.locator('.register-whorow [aria-pressed=true]').evaluate((b) => b.lastChild.textContent), 'Sophie')
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'two-ask.png') })
+await name('Mai')
+assert.deepEqual(await people(), ['Sophie', 'Mai'])
+assert.equal(await w.page.locator('.register-whorow').count(), 0)
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'two-done.png') })
+await w.page.click('.register-line-main >> nth=1'); await w.page.click('[aria-label="One more"]'); await w.page.click('.modal button:has-text("Done")')
+await name('Linh')
+assert.deepEqual(await people(), ['Sophie', 'Mai', 'Linh'])
+await clear()
+await ring(); await ring(); await name('Mai'); await name('Sophie') // both added before any name
+assert.deepEqual((await people()).sort(), ['Mai', 'Sophie'])
+assert.equal(await w.page.locator('.register-whorow').count(), 0)
+await w.close()
+assert.deepEqual(w.errors, [])
 
 // The card terminal, with a pretend Helcim: cancelling, losing contact, and a card approved at the last second.
 const t = await launch({ demo: true, settings: { terminal: { provider: 'helcim', config: { deviceCode: 'TEST' } } } })
@@ -176,9 +218,9 @@ await t.page.click('.register-take'); await helcim({ lose: false }); await press
 await says('Waiting for the card'); await press('Cancel')
 await helcim({ approve: 3 }); await press('It’s cancelled')
 await t.page.waitForSelector('.register-done')
-const saved = await t.call('sales.search', {})
-assert.equal(saved.length, sold + 2)
-assert.equal((await t.call('sales.get', { id: saved[0].id })).tipCents, 300)
+const charged = await t.call('sales.search', {})
+assert.equal(charged.length, sold + 2)
+assert.equal((await t.call('sales.get', { id: charged[0].id })).tipCents, 300)
 assert.equal(await t.app.evaluate(() => globalThis.helcim.purchases), 4)
 await t.close()
 assert.deepEqual(t.errors, [])
