@@ -4,6 +4,8 @@
 
 **A sale**
 1. Click each service. Click who did it.
+   - *Two manicures, two people*: click the service, then the first person. Click the service again, then the second person.
+   - *Wrong person*: click the name on the bill, then the right one.
 2. Press the big **Take $…** button.
 3. Tap a tip if there is one, then how they pay. For cash, tap the bill you were given.
    - *Cash*: click the bill they gave you. The screen shows the change.
