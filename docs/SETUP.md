@@ -45,6 +45,10 @@ To have the register send the amount:
 
 Refunds to a card are done on the terminal, then recorded in the register.
 
+### Another company's terminal
+
+**Settings → Card terminal → Add another terminal** has Square, Stripe, Clover, Moneris and Global Payments, or takes a connector file you were given. Read what it may do, press **Add**, fill in its boxes and **Test connection**. These have not been tried on real terminals yet, so step 4 above matters even more. What each one needs: [TERMINAL-CONNECTORS.md](TERMINAL-CONNECTORS.md).
+
 ## 5. Square Appointments
 
 1. At developer.squareup.com, sign in with the store's Square account, create an application, and copy the **production access token**.

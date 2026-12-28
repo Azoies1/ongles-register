@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto'
-import { NeedsPersonError } from './errors'
+import { NeedsPersonError, neverSent } from './errors'
 import { NotSentError, type AdapterEnv, type TerminalAdapter, type TerminalOutcome } from '../types'
 
 const BASE = 'https://api.helcim.com/v2'
 const TIMEOUT_MS = 12_000
-/** The request certainly did not reach Helcim. Anything else is "unknown". */
-const NEVER_SENT = ['ENOTFOUND', 'ECONNREFUSED', 'EAI_AGAIN', 'ENETUNREACH']
 /** Helcim refused the request, so nothing went to the terminal. */
 const REJECTED = [400, 401, 403, 404, 422]
 
@@ -23,13 +21,6 @@ function credentials(env: AdapterEnv): { token: string; device: string } {
 }
 const request = (env: AdapterEnv, token: string, path: string, init: RequestInit = {}): Promise<Response> =>
   env.fetch(BASE + path, { ...init, headers: { accept: 'application/json', 'api-token': token, ...init.headers }, signal: AbortSignal.timeout(TIMEOUT_MS) })
-
-function neverSent(e: unknown): boolean {
-  const cause = (e as { cause?: { code?: string; errors?: { code?: string }[] } } | null)?.cause
-  if (!cause) return false
-  if (cause.code && NEVER_SENT.includes(cause.code)) return true
-  return !!cause.errors?.length && cause.errors.every((x) => NEVER_SENT.includes(x.code ?? ''))
-}
 
 function rejection(env: AdapterEnv, status: number): string {
   if (status === 401 || status === 403) return say(env, 'Helcim refused the API token. Nothing was sent. Ask the owner to check it in Settings, and type the amount on the terminal for now.', 'Helcim a refusé le jeton API. Rien n’a été envoyé. Demandez au propriétaire de le vérifier dans les Réglages et tapez le montant sur le terminal en attendant.')

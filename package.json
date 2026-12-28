@@ -12,7 +12,7 @@
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "node scripts/test.mjs",
-    "e2e": "npm run build && node scripts/e2e.mjs",
+    "e2e": "npm run build && node scripts/e2e.mjs && node scripts/e2e-connectors.mjs",
     "postinstall": "node scripts/native.mjs",
     "dist:mac": "npm run build && electron-builder --mac --x64 --publish never"
   },
@@ -42,6 +42,7 @@
     "files": [
       "out/**",
       "profiles/**",
+      "connectors/**",
       "package.json"
     ],
     "npmRebuild": false,

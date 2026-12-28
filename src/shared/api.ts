@@ -19,6 +19,15 @@ export interface Api {
   'settings.secrets': [void, Record<string, boolean>]
   'settings.adapters': [void, { terminals: T.AdapterInfo[]; appointments: T.AdapterInfo[]; teams: T.AdapterInfo[] }]
 
+  /** Card terminals that can be added: the ones that came with the app, and any already installed. */
+  'connectors.list': [void, T.ConnectorInfo[]]
+  /** Opens a file window and reads a connector file. Nothing is installed yet. */
+  'connectors.choose': [void, T.ConnectorInfo | null]
+  /** The person approved this exact file, named by its fingerprint. */
+  'connectors.install': [{ sha: string }, void]
+  /** Also erases its keys and settings. */
+  'connectors.remove': [{ id: string }, void]
+
   'catalog.list': [{ includeInactive?: boolean }, { categories: T.Category[]; items: T.Item[] }]
   'catalog.saveCategory': [Partial<T.Category> & { name: string }, T.Category]
   'catalog.saveItem': [Partial<T.Item> & { name: string; kind: T.ItemKind }, T.Item]
