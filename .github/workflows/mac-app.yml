@@ -1,6 +1,6 @@
 # Makes the Mac app. A new version number on main publishes the update to every register that opted in.
 # From the Actions tab: a test build, nothing published.
-# Built on Linux, because GitHub's Macs can be hours away; the check on a real Mac runs afterwards and blocks nothing.
+# Built on Linux: GitHub cancelled our Mac jobs after 15 minutes without a machine. The check on a Mac runs only on test builds.
 name: Mac app
 on: { workflow_dispatch: {}, push: { branches: [main] } }
 permissions: { contents: read }
@@ -42,6 +42,7 @@ jobs:
         run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --generate-notes
   mac-check:
     needs: app
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/download-artifact@v4
