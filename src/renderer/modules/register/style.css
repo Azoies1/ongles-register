@@ -141,7 +141,7 @@
   .register-cash .keys button{min-height:3.5rem}.register-center .keys button{min-height:3rem}.register-center .keypad{gap:.5rem}.register-center{gap:.625rem}
 }
 
-.register-extra-price{display:grid;grid-template-columns:1.6fr repeat(4,1fr);gap:.375rem}.register-extra-price .btn{padding-inline:.25rem}.register-extra-price .btn[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink)}
+.register-prices{display:grid;grid-template-columns:repeat(5,1fr);gap:.375rem}.register-prices .btn{padding-inline:.25rem}.register-prices .btn[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink)}
 
 @media (prefers-reduced-motion:reduce){.register-lines li.last{animation:none;background:var(--accent-bg)}}
 .register-stage-title:focus{outline:none}
