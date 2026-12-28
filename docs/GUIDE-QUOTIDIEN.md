@@ -16,6 +16,8 @@
 
 **Quelqu’un d’autre doit payer avant** — Mettez la facture en attente. Cliquez dessus pour y revenir.
 
+**Un service fait par deux personnes** — Après la vente : **Rapports**, touchez un nom, puis le service, et tapez la part de chaque personne.
+
 **Une erreur après le paiement** — **Reçus**, trouvez la vente, **Rembourser**. Un gérant tape son NIP.
 
 **Le soir** — **Tiroir**, fermez la journée : comptez, tapez ce que vous avez compté, confirmez.

@@ -54,7 +54,9 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 
 `ALTER TABLE sale_lines ADD COLUMN name_en TEXT; ALTER TABLE sale_lines ADD COLUMN name_fr TEXT;
 -- receipts are in one language now: a bilingual store in Quebec continues in French, any other in its screen language
 UPDATE settings SET json = json_set(json, '$.receipt.lang', CASE WHEN EXISTS (SELECT 1 FROM json_each(settings.json, '$.taxes') t WHERE json_extract(t.value, '$.id') = 'qst') THEN 'fr' ELSE COALESCE(json_extract(json, '$.language'), 'en') END)
-  WHERE json_extract(json, '$.receipt.lang') = 'both';`
+  WHERE json_extract(json, '$.receipt.lang') = 'both';`,
+// one service done by several people: what each did of the line's net amount. The sale itself never changes.
+`CREATE TABLE line_shares (line_id TEXT NOT NULL REFERENCES sale_lines(id), staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, commission_pct REAL NOT NULL, cents INTEGER NOT NULL CHECK (cents > 0), PRIMARY KEY (line_id, staff_id));`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number

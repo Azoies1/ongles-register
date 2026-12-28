@@ -18,6 +18,8 @@
 
 **Two people share, or two ways to pay** — Press **Split payment**.
 
+**One service done by two people** — After the sale: **Reports**, press a name, press the service, type each person's part.
+
 **A mistake after paying** — **Receipts**, find it, **Refund**. A manager types their PIN.
 
 **Evening** — **Cash → Close the day**. Count, type what you counted, press **Close the day**.

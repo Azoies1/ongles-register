@@ -161,6 +161,18 @@ await clear()
 await ring(); await ring(); await name('Mai'); await name('Sophie') // both added before any name
 assert.deepEqual((await people()).sort(), ['Mai', 'Sophie'])
 assert.equal(await w.page.locator('.register-whorow').count(), 0)
+// One service shared between two people, from Reports.
+await w.page.click('.rail button:has-text("Reports")')
+await w.page.click('.reports-person:has-text("Sophie")')
+await w.page.click('.reports-services button >> nth=0')
+const both = await w.page.locator('.modal .notice').innerText()
+assert.match(both, /All shared/)
+await w.page.fill('.sales-tip:has-text("Sophie") input', '20')
+await w.page.click('.sales-tip:has-text("Mai") button')
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'share.png') })
+await w.page.click('.modal button:has-text("Save")')
+await w.page.waitForSelector('.reports-services button:has-text("Sophie $20.00")')
+if (process.env.SHOTS) await w.page.screenshot({ path: join(process.env.SHOTS, 'shared.png') })
 await w.close()
 assert.deepEqual(w.errors, [])
 

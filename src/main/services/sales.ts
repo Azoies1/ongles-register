@@ -1,6 +1,6 @@
 import type { Handlers } from '@shared/api'
 import type { Payment, PaymentMethod, Sale, SaleLine, SaleSummary, TaxAmount, TipShare } from '@shared/types'
-import { allocate, roundCash } from '@shared/pricing'
+import { allocate, roundCash, splitTips } from '@shared/pricing'
 import { money } from '@shared/format'
 import { AppError, type Ctx } from '../context'
 import { addGiftEntry, cents, giftBalance, giftCodeOf, invalid, newGiftCode } from './giftcards'
@@ -21,6 +21,8 @@ interface LineRow { id: string; kind: SaleLine['kind']; item_id: string | null; 
 
 const lineRows = (ctx: Ctx, saleId: string): LineRow[] => ctx.db.prepare(`SELECT l.*, i.name AS catalog_en, i.name_fr AS catalog_fr, COALESCE(-SUM(r.qty), 0) AS refunded_qty, COALESCE(-SUM(r.net_cents), 0) AS refunded_net, COALESCE(-SUM(r.tax_cents), 0) AS refunded_tax
   FROM sale_lines l LEFT JOIN sale_lines r ON r.refund_of = l.id LEFT JOIN items i ON i.id = l.item_id WHERE l.sale_id = ? GROUP BY l.id ORDER BY l.pos`).all(saleId) as LineRow[]
+const lineShares = (ctx: Ctx, lineId: string): TipShare[] =>
+  ctx.db.prepare('SELECT staff_id AS staffId, staff_name AS staffName, cents FROM line_shares WHERE line_id = ? ORDER BY rowid').all(lineId) as TipShare[]
 const tipShares = (ctx: Ctx, saleId: string): TipShare[] =>
   ctx.db.prepare('SELECT staff_id AS staffId, staff_name AS staffName, cents FROM tip_shares WHERE sale_id = ? ORDER BY rowid').all(saleId) as TipShare[]
 
@@ -35,7 +37,7 @@ export function loadSale(ctx: Ctx, id: string): Sale {
     netCents: s.net_cents, taxCents: s.tax_cents, taxes: JSON.parse(s.taxes), totalCents: s.total_cents, tipCents: s.tip_cents, roundingCents: s.rounding_cents, refundedTipCents: refundedTip(ctx, id), createdAt: s.created_at,
     lines: lineRows(ctx, id).map((l) => ({
       id: l.id, kind: l.kind, itemId: l.item_id, categoryName: l.category_name, name: l.name, nameEn: l.name_en ?? l.catalog_en, nameFr: l.name_fr ?? l.catalog_fr, qty: l.qty, unitCents: l.unit_cents, grossCents: l.gross_cents, discountCents: l.discount_cents,
-      netCents: l.net_cents, taxCents: l.tax_cents, taxes: JSON.parse(l.taxes), staffId: l.staff_id, staffName: l.staff_name, giftCode: l.gift_code, refundOf: l.refund_of,
+      netCents: l.net_cents, taxCents: l.tax_cents, taxes: JSON.parse(l.taxes), staffId: l.staff_id, staffName: l.staff_name, shares: lineShares(ctx, l.id), giftCode: l.gift_code, refundOf: l.refund_of,
       refundedQty: l.refunded_qty, refundedNetCents: l.refunded_net, refundedTaxCents: l.refunded_tax
     })),
     payments: loadPayments(ctx, 'sale_id', id),
@@ -155,11 +157,43 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
   })()
 }
 
+const show = (list: TipShare[]): string => list.map((x) => `${x.staffName} ${money(x.cents)}`).join(', ')
+/** The tip as the register shares it by itself: by what each person sold. */
+const usualTips = (sale: Sale): TipShare[] => splitTips(sale.tipCents, sale.lines.filter((l) => l.kind !== 'giftcard').flatMap((l) => (l.shares.length ? l.shares : [{ staffId: l.staffId, staffName: l.staffName, cents: l.netCents }]).map((s) => ({ ...s, netCents: s.cents }))), { id: sale.cashierId, name: sale.cashierName })
+
+function setShares(ctx: Ctx, { saleId, lineId, shares }: Parameters<Handlers['sales.setShares']>[0]): Sale {
+  return ctx.db.transaction(() => {
+    const sale = loadSale(ctx, saleId), line = sale.lines.find((l) => l.id === lineId)
+    if (sale.type !== 'sale' || !line || (line.kind !== 'service' && line.kind !== 'custom')) throw invalid('Only a service on the original sale can be shared. Open it again.', 'Seul un service de la vente d’origine peut être partagé. Ouvrez-le de nouveau.')
+    const staff = ctx.db.prepare('SELECT name, commission_pct AS pct FROM staff WHERE id = ?')
+    const rows = shares.map((s) => ({ staffId: s.staffId, cents: cents(s.cents), who: staff.get(s.staffId) as { name: string; pct: number } | undefined })).filter((r) => r.cents)
+    if (rows.some((r) => !r.who) || new Set(rows.map((r) => r.staffId)).size !== rows.length) throw invalid('Choose each team member only once.', 'Choisissez chaque membre de l’équipe une seule fois.')
+    if (!rows.length || rows.reduce((a, r) => a + r.cents, 0) !== line.netCents) throw invalid(`The shares must add up to exactly ${money(line.netCents)}.`, `Les parts doivent totaliser exactement ${money(line.netCents, 'fr')}.`)
+    // whoever was already on it keeps the commission rate of that day
+    const rates = new Map((ctx.db.prepare('SELECT staff_id AS id, commission_pct AS pct FROM line_shares WHERE line_id = ? UNION ALL SELECT staff_id, commission_pct FROM sale_lines WHERE id = ?').all(lineId, lineId) as { id: string | null; pct: number }[]).map((r) => [r.id, r.pct]))
+    ctx.db.prepare('DELETE FROM line_shares WHERE line_id = ?').run(lineId)
+    if (rows.length > 1 || rows[0].staffId !== line.staffId) for (const r of rows) ctx.db.prepare('INSERT INTO line_shares (line_id, staff_id, staff_name, commission_pct, cents) VALUES (?,?,?,?,?)').run(lineId, r.staffId, r.who!.name, rates.get(r.staffId) ?? r.who!.pct, r.cents)
+    const before = line.shares.length ? line.shares : line.staffId ? [{ staffId: line.staffId, staffName: line.staffName ?? '', cents: line.netCents }] : []
+    ctx.audit('sale.shares', `#${sale.number} ${line.name}: ${show(before) || '—'} → ${show(rows.map((r) => ({ staffId: r.staffId, staffName: r.who!.name, cents: r.cents })))}`)
+
+    // The tip follows, unless someone already shared it by hand or gave part of it back.
+    const now = loadSale(ctx, saleId), key = (t: TipShare[]): string => t.map((x) => `${x.staffId} ${x.cents}`).sort().join()
+    const usual = usualTips(now)
+    if (sale.tipCents && !sale.refundedTipCents && key(sale.tips) === key(usualTips(sale)) && key(usual) !== key(sale.tips)) {
+      ctx.db.prepare('DELETE FROM tip_shares WHERE sale_id = ?').run(saleId)
+      for (const t of usual) ctx.db.prepare('INSERT INTO tip_shares (sale_id, staff_id, staff_name, cents) VALUES (?,?,?,?)').run(saleId, t.staffId, t.staffName, t.cents)
+      ctx.audit('sale.tips', `#${sale.number}: ${show(sale.tips)} → ${show(usual)}`)
+    }
+    return loadSale(ctx, saleId)
+  })()
+}
+
 export function salesService(ctx: Ctx) {
   return {
     'sales.search': (q) => search(ctx, q),
     'sales.get': ({ id }) => loadSale(ctx, id),
     'sales.refund': (input) => refund(ctx, input),
+    'sales.setShares': (input) => setShares(ctx, input),
     'sales.setTips': ({ saleId, shares }) => {
       const staff = ctx.db.prepare('SELECT name FROM staff WHERE id = ?')
       return ctx.db.transaction(() => {
@@ -171,10 +205,9 @@ export function salesService(ctx: Ctx) {
         if (rows.reduce((a, r) => a + r.cents, 0) !== sale.tipCents) throw invalid(`The shares must add up to exactly ${money(sale.tipCents)}.`, `Les parts doivent totaliser exactement ${money(sale.tipCents, 'fr')}.`)
         ctx.db.prepare('DELETE FROM tip_shares WHERE sale_id = ?').run(saleId)
         for (const r of rows) if (r.cents) ctx.db.prepare('INSERT INTO tip_shares (sale_id, staff_id, staff_name, cents) VALUES (?,?,?,?)').run(saleId, r.id, r.name, r.cents)
-        const show = (t: { name: string; cents: number }[]): string => t.map((x) => `${x.name} ${money(x.cents)}`).join(', ')
-        ctx.audit('sale.tips', `#${sale.number}: ${show(sale.tips.map((t) => ({ name: t.staffName, cents: t.cents })))} → ${show(rows.filter((r) => r.cents).map((r) => ({ name: r.name!, cents: r.cents })))}`)
+        ctx.audit('sale.tips', `#${sale.number}: ${show(sale.tips)} → ${show(rows.filter((r) => r.cents).map((r) => ({ staffId: r.id, staffName: r.name!, cents: r.cents })))}`)
         return loadSale(ctx, saleId)
       })()
     }
-  } satisfies Pick<Handlers, 'sales.search' | 'sales.get' | 'sales.refund' | 'sales.setTips'>
+  } satisfies Pick<Handlers, 'sales.search' | 'sales.get' | 'sales.refund' | 'sales.setTips' | 'sales.setShares'>
 }

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { ChartColumn, Download, Printer } from 'lucide-react'
+import { ChartColumn, ChevronRight, Download, Printer } from 'lucide-react'
 import type { Out } from '@shared/api'
 import type { Report } from '@shared/types'
 import { dayRange } from '@shared/format'
@@ -10,8 +10,10 @@ import { $, L, date, errText, getLang, nameOf } from '@/lib/i18n'
 import type { ScreenModule } from '../types'
 import { methodName } from '../sales/labels'
 import { BarChart, type Bar } from './Chart'
+import { Services } from './Services'
 import './style.css'
 
+type Person = { staffId: string | null; name: string }
 type Preset = 'today' | 'yesterday' | 'week' | 'month' | 'lastMonth' | 'year' | 'custom'
 const pad = (n: number): string => String(n).padStart(2, '0')
 const dayKey = (d: Date): string => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -69,7 +71,7 @@ function Table({ title, help, head, rows }: { title: string; help?: string; head
   )
 }
 
-function Body({ r }: { r: Report }): JSX.Element {
+function Body({ r, onPerson }: { r: Report; onPerson: (p: Person) => void }): JSX.Element {
   const c = chart(r)
   const qty = L('How many', 'Quantité'), amount = L('Before tax', 'Avant taxes')
   const items = (service: boolean): ReactNode[][] => r.byItem.filter((i) => (i.kind === 'product') !== service && i.kind !== 'giftcard').slice(0, 10).map((i) => [i.name, i.qty, $(i.netCents)])
@@ -88,9 +90,9 @@ function Body({ r }: { r: Report }): JSX.Element {
       <section className="panel stack tight"><h2>{c.title}</h2>
         <BarChart bars={c.bars} label={c.title} countText={(n) => L(`${n} sale${n === 1 ? '' : 's'}`, `${n} vente${n > 1 ? 's' : ''}`)} />
       </section>
-      <Table title={L('By technician', 'Par technicienne')} help={L('Commission is calculated on services, before tax.', 'La commission est calculée sur les services, avant taxes.')}
+      <Table title={L('By technician', 'Par technicienne')} help={L('Commission is calculated on services, before tax. Press a name to see or share their services.', 'La commission est calculée sur les services, avant taxes. Touchez un nom pour voir ou partager ses services.')}
         head={[L('Name', 'Nom'), L('Sales', 'Ventes'), L('Services', 'Services'), L('Products', 'Produits'), L('Tips', 'Pourboires'), 'Commission']}
-        rows={r.byStaff.map((s) => [s.name, s.count, $(s.servicesNetCents), $(s.productsNetCents), $(s.tipCents), s.commissionPct ? <>{$(s.commissionCents)} <span className="muted small">({s.commissionPct} %)</span></> : '—'])} />
+        rows={r.byStaff.map((s) => [<button type="button" className="reports-person" onClick={() => onPerson(s)}>{s.name}<ChevronRight size={18} aria-hidden /></button>, s.count, $(s.servicesNetCents), $(s.productsNetCents), $(s.tipCents), s.commissionPct ? <>{$(s.commissionCents)} <span className="muted small">({s.commissionPct} %)</span></> : '—'])} />
       <div className="reports-pair">
         <Table title={L('How customers paid', 'Modes de paiement')} help={L('Tips are shown apart. Refunds are subtracted.', 'Les pourboires sont à part. Les remboursements sont déduits.')}
           head={[L('Method', 'Mode'), qty, L('Amount', 'Montant'), L('Tips', 'Pourboires')]} rows={r.byMethod.map((m) => [methodName(m.method), m.count, $(m.amountCents), $(m.tipCents)])} />
@@ -129,9 +131,9 @@ function Export({ range, onClose }: { range: { from: string; to: string }; onClo
 
 function Screen(): JSX.Element {
   const [preset, setPreset] = useState<Preset>('today'), [a, setA] = useState(() => dayKey(new Date())), [b, setB] = useState(() => dayKey(new Date()))
-  const [exporting, setExporting] = useState(false)
+  const [exporting, setExporting] = useState(false), [person, setPerson] = useState<Person | null>(null)
   const range = rangeOf(preset, a, b)
-  const { data, error } = useCall('reports.run', range, [range.from, range.to])
+  const { data, error, reload } = useCall('reports.run', range, [range.from, range.to])
   const print = async (): Promise<void> => {
     const r = await attempt(call('print.report', range))
     if (r) toast(r.message, r.ok ? 'good' : 'bad')
@@ -154,10 +156,11 @@ function Screen(): JSX.Element {
         </div>}
         <p className="muted reports-dates">{dates}</p>
         {error && <div className="notice bad">{errText(error)}</div>}
-        {data && (data.salesCount || data.refundsCount ? <Body r={data} /> : <Empty icon={ChartColumn} title={L('No sales for these dates', 'Aucune vente pour ces dates')}
+        {data && (data.salesCount || data.refundsCount ? <Body r={data} onPerson={setPerson} /> : <Empty icon={ChartColumn} title={L('No sales for these dates', 'Aucune vente pour ces dates')}
           action={preset !== 'month' ? <Button big onClick={() => setPreset('month')}>{L('See this month', 'Voir ce mois-ci')}</Button> : undefined}>{L('Figures appear here as soon as a sale is paid.', 'Les chiffres apparaissent dès qu’une vente est payée.')}</Empty>)}
       </div>
       {exporting && <Export range={range} onClose={() => setExporting(false)} />}
+      {person && <Services range={range} staffId={person.staffId} name={person.name} onClose={() => setPerson(null)} onChanged={reload} />}
     </Page>
   )
 }
