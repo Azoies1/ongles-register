@@ -10,6 +10,7 @@ import { createRouter } from './router'
 import { PRACTICE_MARKER, seedPractice } from './services/auth'
 import { applyPendingRestore, copyBeforeUpdate, startBackups } from './services/system'
 import { startUpdates, takePending } from './services/updates'
+import { closeConnectors, connectorBox } from './sandbox'
 import { blocked, bundleOf, swapAfterExit, unpack } from './installer'
 import { recoverAttempts } from './services/checkout'
 import { startAppointmentSync } from './services/appointments'
@@ -41,7 +42,7 @@ const secretBox: SecretBox = {
 
 function makePlatform(dataDir: string): Platform {
   return {
-    dataDir, secretBox, version: app.getVersion(),
+    dataDir, secretBox, connectors: connectorBox, version: app.getVersion(),
     async saveFile(defaultName, content) {
       const r = await dialog.showSaveDialog(win!, { defaultPath: join(app.getPath('documents'), defaultName), filters: [{ name: extname(defaultName).slice(1).toUpperCase(), extensions: [extname(defaultName).slice(1)] }] })
       if (r.canceled || !r.filePath) return null
@@ -165,7 +166,7 @@ function createWindow(): void {
   win = w
   w.once('ready-to-show', () => { w.maximize(); w.show() })
   w.on('close', (e) => { if (!quitAnyway()) e.preventDefault() })
-  w.on('closed', () => { win = null })
+  w.on('closed', () => { win = null; closeConnectors() }) // their hidden windows would keep the app open
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e, url) => { if (url !== w.webContents.getURL()) e.preventDefault() })
   w.webContents.on('render-process-gone', () => { if (!w.isDestroyed()) w.reload() })

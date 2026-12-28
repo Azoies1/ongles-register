@@ -8,12 +8,13 @@ import { L } from '@/lib/i18n'
 import { confirm } from '@/ui/overlays'
 import { Button, Field, Input, Segmented } from '@/ui/kit'
 import { markSaved, save, SavedInput } from './parts'
+import { Connectors } from './connectors'
 
 type Kind = 'terminal' | 'appointments' | 'team'
 
 export function Terminal(): JSX.Element {
   const { terminal } = useSettings()
-  const list = useCall('settings.adapters', undefined).data?.terminals ?? []
+  const adapters = useCall('settings.adapters', undefined), list = adapters.data?.terminals ?? []
   const all = list.some((a) => a.id === 'manual') ? list : [{ id: 'manual', name: '', fields: [] }, ...list]
   return <>
     <Picker title={L('Which card terminal do you use?', 'Quel terminal de paiement utilisez-vous?')} list={all} value={terminal.provider}
@@ -22,6 +23,7 @@ export function Terminal(): JSX.Element {
       onPick={(provider) => void save({ terminal: { provider } })} />
     <p className="notice">{terminal.provider !== 'manual' ? L('If the internet is down, choose “Not connected (manual)” above and keep taking cards on the terminal.', 'Si Internet est en panne, choisissez « Non connecté (manuel) » ci-dessus et continuez à encaisser sur le terminal.') : L('Manual mode works with any terminal, even when the internet is down: type the amount on the terminal, then tell the register whether it was approved.', 'Le mode manuel fonctionne avec tout terminal, même sans Internet : tapez le montant sur le terminal, puis indiquez à la caisse s’il a été approuvé.')}</p>
     {terminal.provider !== 'manual' && <Form kind="terminal" adapter={all.find((a) => a.id === terminal.provider)} config={terminal.config} />}
+    <Connectors selected={terminal.provider} onChange={adapters.reload} />
   </>
 }
 

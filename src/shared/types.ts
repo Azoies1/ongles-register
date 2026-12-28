@@ -164,3 +164,10 @@ export interface BackupInfo { path: string; name: string; at: string; bytes: num
 /** describes the settings form of a terminal/appointment adapter, so the UI is generic */
 export interface AdapterField { key: string; label: string; labelFr: string; secret: boolean; placeholder?: string; help?: string; helpFr?: string }
 export interface AdapterInfo { id: string; name: string; fields: AdapterField[] }
+/** The JSON at the top of a connector file. See docs/TERMINAL-CONNECTORS.md. */
+export interface ConnectorManifest extends AdapterInfo {
+  standard: 1; version: string; author: string; countries: ('CA' | 'US')[]
+  /** the only servers it may talk to */ hosts: string[]
+  /** not yet tried on a real terminal */ experimental?: boolean
+}
+export interface ConnectorInfo extends ConnectorManifest { /** fingerprint of the file */ sha: string; installed: boolean; /** came with the app, and differs from the one installed */ update: boolean }

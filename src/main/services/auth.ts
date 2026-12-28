@@ -7,6 +7,7 @@ import type { AdapterInfo, Role, Settings, Staff } from '@shared/types'
 import { defaultSettings, merge } from '@shared/defaults'
 import { AppError, type Ctx } from '../context'
 import { terminals } from '../adapters/terminals'
+import { connectorAdapters } from '../adapters/terminals/connector'
 import { appointmentAdapters } from '../adapters/appointments'
 import { teamAdapters } from '../adapters/team'
 import { taxesFor } from '@shared/regions'
@@ -166,6 +167,7 @@ export function seedPractice(from: Ctx, to: Ctx): void {
         to.db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map((c) => '@' + c).join(',')})`).run(row)
       }
     }
+    for (const row of from.db.prepare("SELECT key, value FROM kv WHERE key LIKE 'terminal.connector.%'").all() as object[]) to.db.prepare('INSERT INTO kv (key, value) VALUES (@key, @value)').run(row)
     to.updateSettings({ ...from.settings(), setupDone: true, backup: { ...from.settings().backup, folder: null } })
   })()
 }
@@ -216,6 +218,8 @@ export function authService(ctx: Ctx) {
       const settings: Settings = { ...merge<Settings>(merge<Settings>(ctx.settings(), profile.settings), input.settings), setupDone: true }
       // a store file saved when receipts could be bilingual; same rule as the database step
       if ((settings.receipt.lang as string) === 'both') settings.receipt = { ...settings.receipt, lang: settings.taxes.some((t) => t.id === 'qst') ? 'fr' : settings.language }
+      // a store file can name a terminal connector that this register does not have
+      if (!Object.hasOwn(terminals, settings.terminal.provider)) settings.terminal = { provider: 'manual', config: {} }
       validateSettings(settings)
       let owner: Staff | undefined
       ctx.db.transaction(() => {
@@ -260,7 +264,7 @@ export function authService(ctx: Ctx) {
       ctx.audit('settings.secret', `${key} ${value.trim() ? 'saved' : 'removed'}`)
     },
     'settings.secrets': () => Object.fromEntries((ctx.db.prepare('SELECT key FROM secrets').all() as { key: string }[]).map((r) => [r.key, true])),
-    'settings.adapters': () => ({ terminals: infos(terminals), appointments: infos(appointmentAdapters), teams: infos(teamAdapters) }),
+    'settings.adapters': () => ({ terminals: infos({ ...terminals, ...connectorAdapters(ctx) }), appointments: infos(appointmentAdapters), teams: infos(teamAdapters) }),
 
     'staff.list': ({ includeInactive }) => staffRows(ctx, includeInactive).map((r) => (can(ctx.session?.role, 'viewReports') ? toStaff(r) : { ...toStaff(r), commissionPct: 0 })),
     'staff.save': (input) => ctx.db.transaction(() => saveStaff(ctx, input))()

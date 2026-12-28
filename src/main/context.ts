@@ -11,9 +11,14 @@ export class AppError extends Error implements ApiError {
 }
 /** Encrypts API tokens at rest (macOS Keychain through Electron safeStorage). */
 export interface SecretBox { encrypt(s: string): Buffer; decrypt(b: Buffer): string }
+/** Runs a connector file where it can reach nothing by itself: every request goes through `ask`. */
+export interface ConnectorBox {
+  run(c: { id: string; sha: string; script: string }, method: 'start' | 'check' | 'test', input: unknown, ask: (what: string, a: unknown, b: unknown) => Promise<unknown>): Promise<unknown>
+  /** stop it at once, whatever it is doing */ stop(id: string): void
+}
 /** Everything the services need from Electron, so they can be tested without it. */
 export interface Platform {
-  dataDir: string; version: string; secretBox: SecretBox
+  dataDir: string; version: string; secretBox: SecretBox; connectors: ConnectorBox
   saveFile(defaultName: string, content: string): Promise<string | null>
   /** a window to pick one file of this kind */ chooseFile(ext: string): Promise<string | null>
   /** GitHub owner/name that publishes new versions; from "repository" in package.json */ updateSource: string

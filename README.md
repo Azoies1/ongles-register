@@ -19,6 +19,7 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 - **Shared cards**: “Color Change” once, with a button for Hands and one for Toes. Still one tap.
 - **Add-ons** offered once a service that fits is chosen, given to the same person as the service.
 - **Canada and the United States**: every province, territory and state, with rates you can edit.
+- **Card terminals**: Helcim built in; Square, Stripe, Clover, Moneris and Global Payments can be added (not yet tried on real terminals), or write your own connector.
 - **Updates** that install from Settings, by themselves only if the owner says yes.
 - **Starting prices** like "55+": the register asks for the final price, with the usual ones as buttons.
 
@@ -48,4 +49,4 @@ npm run e2e         # a full day in the real app (needs Playwright; Linux: xvfb-
 npm run dist:mac    # build the Mac installer (on a Mac)
 ```
 
-How to add a screen, a card terminal, an appointment system or a store: **[docs/EXTENDING.md](docs/EXTENDING.md)**. Your own store, your own changes, and updates: **[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)**.
+How to add a screen, an appointment system or a store: **[docs/EXTENDING.md](docs/EXTENDING.md)**. A card terminal: **[docs/TERMINAL-CONNECTORS.md](docs/TERMINAL-CONNECTORS.md)**. Your own store, your own changes, and updates: **[docs/CUSTOMIZING.md](docs/CUSTOMIZING.md)**.
