@@ -23,6 +23,6 @@ export const channelAccess: Record<Channel, Permission | 'public' | 'setup'> = {
   'print.receipt': 'sell', 'print.shift': 'shift', 'print.report': 'viewReports', 'print.test': 'manageSettings', 'printer.discover': 'manageSettings', 'printer.setupUsb': 'manageSettings', 'drawer.open': 'drawer',
   'appointments.list': 'sell', 'appointments.sync': 'sell', 'appointments.toTicket': 'sell', 'integrations.test': 'manageSettings',
   'backup.run': 'manageSettings', 'backup.list': 'manageSettings', 'backup.chooseFolder': 'manageSettings', 'backup.restore': 'manageSettings',
-  'updates.state': 'sell', 'updates.check': 'manageSettings', 'updates.fromFile': 'manageSettings', 'updates.install': 'sell' /* the handler asks for an owner unless updates are automatic */,
+  'updates.state': 'public', 'updates.check': 'manageSettings', 'updates.fromFile': 'manageSettings', 'updates.install': 'public' /* the handler asks for an owner unless updates are automatic; the sign-in screen offers it too */,
   'audit.list': 'manageSettings', 'system.info': 'sell', 'system.quit': 'public'
 }

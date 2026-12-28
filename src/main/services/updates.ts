@@ -168,12 +168,10 @@ export function startUpdates(ctx: Ctx): () => void {
 }
 
 export function updatesService(ctx: Ctx) {
-  const real = (): void => { if (ctx.practice) throw new AppError('CONFLICT', 'Leave practice mode first.', 'Quittez d’abord le mode pratique.') }
   return {
     'updates.state': () => stateOf(ctx),
-    'updates.check': async () => { real(); await checkNow(ctx); return stateOf(ctx) },
+    'updates.check': async () => { await checkNow(ctx); return stateOf(ctx) },
     'updates.fromFile': async () => {
-      real()
       const stop = ctx.platform.installer.blocked()
       if (stop) throw stop
       const file = await ctx.platform.chooseFile('zip')
@@ -181,14 +179,13 @@ export function updatesService(ctx: Ctx) {
       return stateOf(ctx)
     },
     'updates.install': async () => {
-      real()
       // With automatic updates the owner already agreed (closing and opening the register installs too), so staff may choose the moment.
-      if (!ctx.settings().updates.auto && !can(ctx.actor().role, 'manageSettings') && !can(ctx.approvedBy?.role, 'manageSettings')) throw new AppError('PERMISSION', 'The owner needs to approve this.', 'Le propriétaire doit approuver cette action.', 'manageSettings')
+      if (!ctx.settings().updates.auto && !can(ctx.session?.role, 'manageSettings')) throw new AppError('CONFLICT', 'Ask the owner to install this update.', 'Demandez au propriétaire d’installer cette mise à jour.')
       const r = readReady(ctx.platform.dataDir)
       if (!r || !newer(r.version, ctx.platform.version)) throw new AppError('NOT_FOUND', 'There is no update to install.', 'Il n’y a aucune mise à jour à installer.')
       if (cardBusy(ctx)) throw new AppError('CONFLICT', 'A card payment is not finished. Finish it first, then update.', 'Un paiement par carte n’est pas terminé. Terminez-le avant la mise à jour.')
       ctx.audit('update.install', r.version)
-      await runBackup(ctx)
+      if (!ctx.practice) await runBackup(ctx) // in practice mode, the copy made before the swap covers the real data
       writeReady(ctx.platform.dataDir, { ...r, install: true })
       ctx.platform.restart()
     }
