@@ -48,6 +48,8 @@ export function priceTicket(ticket: Pick<Ticket, 'lines' | 'discount'>, taxes: T
 
 /** Canada has no pennies: cash amounts go to the nearest 5 cents. */
 export const roundCash = (cents: number, on: boolean): number => (on ? Math.round(cents / 5) * 5 : cents)
+/** What one cash payment takes off the bill: exactly what was collected, so a split leaves the odd cents for the last payment. */
+export const cashPart = (amount: number, tip: number, due: number, on: boolean): number => Math.min(due, amount < due ? roundCash(amount + tip, on) - tip : amount)
 
 export function splitTips(tipCents: number, lines: { staffId: string | null; staffName: string | null; netCents: number }[], fallback: { id: string; name: string }): TipShare[] {
   if (tipCents <= 0) return []
