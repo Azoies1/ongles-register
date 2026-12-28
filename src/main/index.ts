@@ -12,6 +12,8 @@ import { applyPendingRestore, copyBeforeUpdate, startBackups } from './services/
 import { startUpdates, takePending } from './services/updates'
 import { blocked, bundleOf, swapAfterExit, unpack } from './installer'
 import { recoverAttempts } from './services/checkout'
+import { recoverRefunds } from './services/refunds'
+import { cardBusy } from './services/tickets'
 import { startAppointmentSync } from './services/appointments'
 import { startTeamSync } from './services/team'
 import { fit, readPlace, savePlace } from './window'
@@ -148,11 +150,11 @@ function openStore(dataDir: string, platform: Platform): Ctx | null {
 
 // ---------- window ----------
 function quitAnyway(): boolean {
-  if (!ctx || !ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()) return true
+  if (!ctx || !cardBusy(ctx)) return true
   const fr = ctx.settings().language === 'fr'
   return dialog.showMessageBoxSync(win!, {
     type: 'warning',
-    message: fr ? 'Un paiement par carte n’est pas terminé.' : 'A card payment is not finished.',
+    message: fr ? 'Un paiement ou un remboursement par carte n’est pas terminé.' : 'A card payment or refund is not finished.',
     detail: fr ? 'Vérifiez le terminal. La caisse vous le rappellera à la prochaine ouverture.' : 'Check the card terminal. The register will remind you the next time it opens.',
     buttons: fr ? ['Rester', 'Quitter quand même'] : ['Stay', 'Quit anyway'],
     defaultId: 0, cancelId: 0
@@ -220,6 +222,7 @@ function start(): void {
   powerSaveBlocker.start('prevent-display-sleep')
 
   recoverAttempts(ctx).catch((e) => console.error('recover', e))
+  recoverRefunds(ctx).catch((e) => console.error('recover', e))
   // Practice mode has no keys and must never touch the real backups.
   if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startBackups(ctx), startUpdates(ctx))
 }

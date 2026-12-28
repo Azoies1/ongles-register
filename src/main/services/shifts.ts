@@ -86,6 +86,8 @@ export function shiftsService(ctx: Ctx) {
       const id = ctx.db.transaction(() => {
         const shift = requireShift(ctx)
         if (ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()) throw liveAttemptError()
+        const refund = ctx.db.prepare("SELECT s.number FROM card_refunds r JOIN sales s ON s.id = r.sale_id WHERE r.status IN ('sending','waiting','unknown')").get() as { number: number } | undefined
+        if (refund) throw new AppError('CONFLICT', `A card refund is not finished. Open receipt #${refund.number}, press Refund and finish it, then close the day.`, `Un remboursement par carte n’est pas terminé. Ouvrez le reçu nº ${refund.number}, appuyez sur Rembourser et terminez-le, puis fermez la journée.`)
         if (ctx.db.prepare("SELECT 1 FROM payments p JOIN tickets t ON t.id = p.ticket_id WHERE t.status = 'open' AND p.voided_at IS NULL AND p.sale_id IS NULL").get()) {
           throw new AppError('CONFLICT', 'A bill is partly paid. Finish that sale or remove its payment, then close the day.', 'Une facture est payée en partie. Terminez cette vente ou retirez son paiement, puis fermez la journée.')
         }

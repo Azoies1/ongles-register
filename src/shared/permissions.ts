@@ -16,7 +16,7 @@ export const channelAccess: Record<Channel, Permission | 'public' | 'setup'> = {
   'customers.search': 'sell', 'customers.get': 'sell', 'customers.save': 'sell', 'customers.archive': 'manageCatalog',
   'tickets.list': 'sell', 'tickets.save': 'sell', 'tickets.remove': 'sell',
   'checkout.get': 'sell', 'checkout.pay': 'sell', 'checkout.unpay': 'sell', 'checkout.terminalStart': 'sell', 'checkout.terminalCheck': 'sell', 'checkout.terminalResolve': 'sell', 'checkout.complete': 'sell',
-  'sales.search': 'sell', 'sales.get': 'sell', 'sales.refund': 'refund', 'sales.setTips': 'refund',
+  'sales.search': 'sell', 'sales.get': 'sell', 'sales.refund': 'refund', 'sales.setTips': 'refund', 'refund.card': 'refund', 'refund.state': 'sell', 'refund.check': 'sell', 'refund.resolve': 'refund',
   'giftcards.search': 'sell', 'giftcards.get': 'sell', 'giftcards.adjust': 'adjustGiftcards', 'giftcards.newCode': 'sell',
   'shift.current': 'sell', 'shift.open': 'shift', 'shift.move': 'shift', 'shift.report': 'shift', 'shift.close': 'shift', 'shift.list': 'viewReports',
   'reports.run': 'viewReports', 'reports.exportCsv': 'viewReports',

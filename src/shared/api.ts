@@ -63,6 +63,13 @@ export interface Api {
   'sales.search': [{ query?: string; from?: string; to?: string; limit?: number }, T.SaleSummary[]]
   'sales.get': [{ id: T.ID }, T.Sale]
   'sales.refund': [{ saleId: T.ID; lines: { saleLineId: T.ID; qty: number }[]; tipCents: number; method: T.PaymentMethod; giftCode?: string; reason: string; restock: boolean }, T.Sale]
+  /** Sends the money back to the card, then makes the refund receipt. Follow it with the cardRefund event. */
+  'refund.card': [Omit<In<'sales.refund'>, 'method' | 'giftCode'>, T.CardRefund]
+  'refund.state': [{ saleId: T.ID }, T.CardRefundState]
+  /** Ask the provider again now. Never sends anything. */
+  'refund.check': [{ id: T.ID }, T.CardRefund]
+  /** A person looked and tells us what happened. */
+  'refund.resolve': [{ id: T.ID; outcome: 'approved' | 'declined' }, T.CardRefund]
   'sales.setTips': [{ saleId: T.ID; shares: { staffId: T.ID; cents: number }[] }, T.Sale]
 
   'giftcards.search': [{ query: string }, T.GiftCard[]]
@@ -117,7 +124,7 @@ export type In<C extends Channel> = Api[C][0]
 export type Out<C extends Channel> = Api[C][1]
 export type Handlers = { [C in Channel]: (input: In<C>) => Out<C> | Promise<Out<C>> }
 
-export interface Events { attempt: T.TerminalAttempt; /** what was recorded and what the card company says do not match: a person must act */ terminalWarning: string; appointments: null; team: null; settings: T.Settings; locked: null; updates: T.UpdateState }
+export interface Events { attempt: T.TerminalAttempt; /** what was recorded and what the card company says do not match: a person must act */ terminalWarning: string; cardRefund: T.CardRefund; appointments: null; team: null; settings: T.Settings; locked: null; updates: T.UpdateState }
 
 export type ErrorCode = 'PERMISSION' | 'INVALID' | 'NOT_FOUND' | 'CONFLICT' | 'NO_SHIFT' | 'INTERNAL'
 /** Errors carry both languages; the screen picks one. */

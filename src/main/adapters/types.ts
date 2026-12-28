@@ -19,6 +19,27 @@ export interface TerminalAdapter {
   start(env: AdapterEnv, p: { reference: string; amountCents: number; tipCents: number }): Promise<void>
   check(env: AdapterEnv, p: { reference: string; amountCents: number; tipCents: number; startedAt: string }): Promise<TerminalOutcome>
   test(env: AdapterEnv): Promise<string>
+  /** Left out: refunds are done on the terminal, then recorded. */ refunds?: TerminalRefunds
+}
+
+/** Saved before anything is sent, so a refund with a lost answer can still be found. */
+export interface RefundPlan {
+  how: 'reverse' | 'refund' | 'terminal'; transactionId: string; amountCents: number; cardLast4: string | null
+  /** look for the result from this day on */ since: string; /** matching refunds that already existed */ before: string[]
+}
+export type RefundOutcome =
+  | { status: 'approved'; transactionId: string; cardLast4: string | null; cardBrand: string | null }
+  | { status: 'declined'; message: string } | { status: 'waiting' }
+/**
+ * Gives money back to the card that paid. Rules that keep it from being given back twice:
+ *  - `plan` only reads. Any failure there means nothing was sent.
+ *  - `send` must throw NotSentError ONLY when the refund certainly did not happen. Other errors mean "unknown".
+ *  - `check` never sends. It reports approved only for a refund that is not in `before`.
+ */
+export interface TerminalRefunds {
+  plan(env: AdapterEnv, p: { transactionId: string; amountCents: number }): Promise<RefundPlan>
+  send(env: AdapterEnv, plan: RefundPlan, reference: string): Promise<RefundOutcome>
+  check(env: AdapterEnv, plan: RefundPlan): Promise<RefundOutcome>
 }
 export class NotSentError extends Error {}
 

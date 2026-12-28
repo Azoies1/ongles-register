@@ -363,6 +363,7 @@ function startAttempt(ctx: Ctx, ticketId: string, amountCents: number, tipCents:
       const { due } = readyToPay(ctx, ticketId, 'card')
       // The index covers every bill: one terminal, one charge at a time.
       if (ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()) throw liveAttemptError()
+      if (ctx.db.prepare("SELECT 1 FROM card_refunds WHERE status IN ('sending','waiting')").get()) throw new AppError('CONFLICT', 'A card refund is in progress. Wait until it is done, then take this payment.', 'Un remboursement par carte est en cours. Attendez qu’il soit terminé, puis prenez ce paiement.')
       checkAmount(amountCents, tipCents, due)
       const reference = `R${Date.now().toString(36)}${randomInt(36 ** 5).toString(36).padStart(5, '0')}`.toUpperCase()
       const now = ctx.now()

@@ -99,6 +99,66 @@ describe('helcim check', () => {
   })
 })
 
+describe('helcim refunds', () => {
+  /** A pretend Helcim: one $55 purchase, in an open or closed day. */
+  const paid = { transactionId: 111, type: 'purchase', status: 'APPROVED', amount: 55, cardNumber: '4242424242', cardType: 'VI', cardBatchId: 7 }
+  type Answer = () => Response | Promise<Response>
+  function shop(o: { closed?: boolean; type?: string; list?: unknown[]; paid?: Answer; answer?: Answer } = {}) {
+    return env(vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return o.answer ? o.answer() : json({ transactionId: 222, type: 'refund', status: 'APPROVED', amount: JSON.parse(String(init.body)).amount ?? 55, cardNumber: '4242424242', cardType: 'VI' })
+      if (url.includes('/card-batches/')) return json({ id: 7, closed: o.closed ?? true })
+      if (url.includes('/card-transactions/')) return o.paid ? o.paid() : json({ ...paid, cardType: o.type ?? 'VI' })
+      return json(o.list ?? [])
+    }) as never)
+  }
+  const { plan, send, check } = helcim.refunds!
+  const posts = (e: ReturnType<typeof env>) => e.fetch.mock.calls.filter(([, i]) => i?.method === 'POST').map(([url, i]) => [url.replace('https://api.helcim.com/v2', ''), JSON.parse(i.body)])
+  const ask = (amountCents = 5500) => ({ transactionId: '111', amountCents })
+  const old = (over = {}) => ({ transactionId: 200, type: 'refund', status: 'APPROVED', amount: 55, cardNumber: '4242424242', ...over })
+  const failed = (p: Promise<unknown>): Promise<Error> => p.then(() => { throw new Error('did not fail') }, (x: Error) => x)
+
+  it('an open day is reversed whole, a closed one refunded, debit goes to the terminal', async () => {
+    for (const [o, amount, how, path, body] of [
+      [{ closed: false }, 5500, 'reverse', '/payment/reverse', { cardTransactionId: 111 }],
+      [{ closed: true }, 2000, 'refund', '/payment/refund', { originalTransactionId: 111, amount: 20 }],
+      [{ closed: true, type: 'IN' }, 2000, 'terminal', '/devices/DEV1/payment/refund', { transactionAmount: 20, originalTransactionId: 111 }]
+    ] as const) {
+      const e = shop(o), p = await plan(e, ask(amount))
+      expect(posts(e)).toEqual([]) // planning only reads
+      expect(p.how).toBe(how)
+      expect(await send(e, p, 'ref-1')).toMatchObject(how === 'terminal' ? { status: 'waiting' } : { status: 'approved', transactionId: '222', cardLast4: '4242', cardBrand: 'Visa' })
+      const [[to, sent]] = posts(e)
+      expect(to).toBe(path); expect(sent).toMatchObject(body)
+    }
+  })
+  it('part of a payment has to wait for the day to close', async () => {
+    const e = await failed(plan(shop({ closed: false }), ask(2000)))
+    expect(e).toBeInstanceOf(NotSentError); expect(e.message).toMatch(/tomorrow/)
+  })
+  it('refuses a payment that does not match', async () => {
+    for (const over of [{ amount: 10 }, { type: 'refund' }, { status: 'DECLINED' }]) expect(await failed(plan(shop({ paid: () => json({ ...paid, ...over }) }), ask()))).toBeInstanceOf(NotSentError)
+  })
+  it.each([401, 403])('%i: says how to fix the key', async (status) => {
+    const e = shop({ answer: () => json({}, status) }), error = await failed(send(e, await plan(e, ask()), 'r'))
+    expect(error).toBeInstanceOf(NotSentError); expect(error.message).toContain('Transaction Processing to Admin')
+  })
+  it('only a clear refusal counts as not sent', async () => {
+    for (const [answer, clear] of [[() => json({}, 400), true], [network('ENOTFOUND'), true], [() => json({}, 409), false], [() => json({}, 500), false], [network('ECONNRESET'), false], [() => json({}), false], [() => json({ transactionId: 5, status: 'APPROVED', amount: 1 }), false]] as [Answer, boolean][]) {
+      const e = shop({ answer }), error = await failed(send(e, await plan(e, ask()), 'r'))
+      expect(error instanceof NotSentError).toBe(clear)
+    }
+    const e = shop({ type: 'IN', answer: () => json({}, 409) })
+    expect(await failed(send(e, await plan(e, ask()), 'r'))).toBeInstanceOf(NotSentError) // the terminal is asleep
+  })
+  it('finds only a new refund of the same amount to the same card', async () => {
+    const p = await plan(shop({ list: [old()] }), ask())
+    expect(p.before).toEqual(['200'])
+    for (const list of [[old()], [old(), old({ transactionId: 201, amount: 20 })], [old({ transactionId: 201, cardNumber: '4242421111' })], [old({ transactionId: 201, status: 'DECLINED' })], [old({ transactionId: 201, type: 'purchase' })]]) expect(await check(shop({ list }), p)).toEqual({ status: 'waiting' })
+    expect(await check(shop({ list: [old(), old({ transactionId: 201, type: 'reverse', amount: -55 })] }), p)).toMatchObject({ status: 'approved', transactionId: '201' })
+    await expect(check(shop({ list: [old({ transactionId: 201 }), old({ transactionId: 202 })] }), p)).rejects.toThrow(/refunded twice/)
+  })
+})
+
 describe('helcim test', () => {
   it('checks the token and says what it did not check', async () => {
     expect(await helcim.test(env(async () => json([]), { deviceCode: 'D', lang: 'en' }))).toContain('does not check the terminal')

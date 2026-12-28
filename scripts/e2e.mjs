@@ -225,6 +225,52 @@ assert.equal(await t.app.evaluate(() => globalThis.helcim.purchases), 4)
 await t.close()
 assert.deepEqual(t.errors, [])
 
+// A card refund, against a pretend Helcim: the answer gets lost, the register finds the refund, and never sends a second one.
+{
+  const h = await launch({ demo: true, settings: { terminal: { provider: 'helcim', config: { deviceCode: 'TEST' } } } })
+  await h.call('settings.setSecret', { key: 'terminal.helcim.apiToken', value: 'not-a-real-key' })
+  await h.app.evaluate(() => {
+    const helcim = globalThis.helcim = { rows: [], sent: [], answer: 'lost' }
+    const card = { status: 'APPROVED', cardNumber: '4242424242', cardType: 'VI', cardBatchId: 7 }
+    globalThis.fetch = async (url, init) => {
+      const reply = (body, status = 200) => new Response(JSON.stringify(body), { status }), path = String(url).split('/v2')[1]
+      if (init?.method !== 'POST') return reply(path.startsWith('/card-batches/') ? { closed: true } : path.startsWith('/card-transactions/') ? helcim.rows.find((r) => path.endsWith(`/${r.transactionId}`)) : helcim.rows)
+      const body = JSON.parse(init.body)
+      helcim.sent.push(path)
+      if (path.endsWith('/payment/purchase')) { helcim.rows.push({ ...card, transactionId: 501, type: 'purchase', amount: body.transactionAmount, invoiceNumber: body.invoiceNumber }); return new Response(null, { status: 202 }) }
+      if (helcim.answer === 'key') return reply({ errors: 'Unauthorized' }, 403)
+      helcim.next = { ...card, transactionId: 502, type: 'refund', amount: body.amount }
+      throw new TypeError('fetch failed', { cause: { code: 'ECONNRESET' } })
+    }
+  })
+  const shot = async (name) => { if (process.env.SHOTS) await h.page.screenshot({ path: join(process.env.SHOTS, `${name}.png`) }) }
+  const [ticket] = await h.call('tickets.list')
+  const due = (await h.call('checkout.get', { ticketId: ticket.id })).dueCents
+  await h.call('checkout.terminalStart', { ticketId: ticket.id, amountCents: due, tipCents: 0 })
+  for (let i = 0; (await h.call('checkout.get', { ticketId: ticket.id })).dueCents && i < 40; i++) await h.page.waitForTimeout(250)
+  const { sale: paid } = await h.call('checkout.complete', { ticketId: ticket.id })
+  await h.page.click('.rail button:has-text("Receipts")')
+  await h.page.click(`.sales-list button:has-text("#${paid.number}")`)
+  await h.page.click('.sales-actions button:has-text("Refund")')
+  await h.page.click('.modal button:has-text("Everything")'); await h.page.click('.modal button:has-text("Next")')
+  await h.page.waitForSelector('.modal .notice:has-text("goes back to Visa •••• 4242")'); await shot('refund-how')
+  await h.page.click('.modal button:has-text("Next")'); await h.page.click('.modal button:has-text("Not satisfied")')
+  const sendIt = () => h.page.click('.modal footer button:has-text("Refund $"), .modal .btn.primary:has-text("Refund $")')
+  await h.app.evaluate(() => { globalThis.helcim.answer = 'key' })
+  await sendIt(); await h.page.waitForSelector('text=Transaction Processing to Admin'); await shot('refund-key')
+  await h.app.evaluate(() => { globalThis.helcim.answer = 'lost' })
+  await h.page.click('.modal button:has-text("Try again")'); await sendIt()
+  await h.page.waitForSelector('text=Was the card refunded?'); await shot('refund-unknown')
+  await assert.rejects(h.call('shift.close', { countedCents: 0, note: '' }), /not finished/)
+  await h.app.evaluate(() => { globalThis.helcim.rows.push(globalThis.helcim.next) })
+  await h.page.waitForSelector('text=Refund done'); await shot('refund-done')
+  assert.deepEqual(await h.app.evaluate(() => globalThis.helcim.sent), ['/devices/TEST/payment/purchase', '/payment/refund', '/payment/refund'])
+  const refunded = await h.call('sales.get', { id: paid.id })
+  assert.deepEqual(refunded.lines.map((l) => l.refundedQty), refunded.lines.map((l) => l.qty))
+  await h.close()
+  assert.deepEqual(h.errors.filter((e) => !/not finished/.test(e)), [])
+}
+
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
 const next = () => c.page.click('.setup > footer .btn.primary')

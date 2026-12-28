@@ -54,7 +54,12 @@ CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 
 `ALTER TABLE sale_lines ADD COLUMN name_en TEXT; ALTER TABLE sale_lines ADD COLUMN name_fr TEXT;
 -- receipts are in one language now: a bilingual store in Quebec continues in French, any other in its screen language
 UPDATE settings SET json = json_set(json, '$.receipt.lang', CASE WHEN EXISTS (SELECT 1 FROM json_each(settings.json, '$.taxes') t WHERE json_extract(t.value, '$.id') = 'qst') THEN 'fr' ELSE COALESCE(json_extract(json, '$.language'), 'en') END)
-  WHERE json_extract(json, '$.receipt.lang') = 'both';`
+  WHERE json_extract(json, '$.receipt.lang') = 'both';`,
+// a refund sent to the card company: saved before it is sent, and turned into a refund receipt once the money went back
+`CREATE TABLE card_refunds (id TEXT PRIMARY KEY, sale_id TEXT NOT NULL REFERENCES sales(id), payment_id TEXT NOT NULL REFERENCES payments(id), provider TEXT NOT NULL, original_id TEXT NOT NULL, amount_cents INTEGER NOT NULL,
+  input TEXT NOT NULL, plan TEXT, staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, audit_name TEXT NOT NULL, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '', transaction_id TEXT UNIQUE, refund_sale_id TEXT REFERENCES sales(id), created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE INDEX card_refund_sale ON card_refunds(sale_id);
+CREATE UNIQUE INDEX one_live_refund ON card_refunds(sale_id) WHERE status IN ('sending','waiting','unknown');`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number
