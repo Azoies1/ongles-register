@@ -4,6 +4,8 @@
 
 **Une vente**
 1. Cliquez sur chaque service, puis sur la personne qui l’a fait.
+   - *Deux manucures, deux personnes* : cliquez sur le service, puis sur la première personne. Cliquez encore sur le service, puis sur la deuxième.
+   - *Mauvaise personne* : cliquez sur le nom dans la facture, puis sur le bon.
 2. Appuyez sur le gros bouton d’encaissement.
 3. Touchez un pourboire s’il y en a un, puis le mode de paiement. En comptant, touchez le billet reçu.
    - *Argent* : cliquez sur le billet reçu. L’écran montre la monnaie à rendre.

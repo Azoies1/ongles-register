@@ -75,7 +75,7 @@ export function TicketPanel({ on }: { on: PanelActions }): JSX.Element {
                   </button>
                   {!locked && <button type="button" className="register-remove" aria-label={L(`Remove ${l.name}`, `Retirer ${l.name}`)} title={L('Remove', 'Retirer')} onClick={() => removeLine(l.id)}><Trash2 size={20} aria-hidden /></button>}
                   {(who || (askable && settings.sale.askStaffPerLine)) && editing !== l.id && (
-                    <button type="button" className={`register-who ${who ? '' : 'unset'} ${askLine === l.id ? 'asking' : ''}`} disabled={locked} onClick={() => setEditing(l.id)} aria-label={who ? L(`Technician: ${who.name}. Change`, `Technicienne : ${who.name}. Changer`) : L('Choose who did this', 'Choisir qui a fait ce service')}>
+                    <button type="button" className={`register-who ${who ? '' : 'unset'} ${askLine === l.id && !who ? 'asking' : ''}`} disabled={locked} onClick={() => setEditing(l.id)} aria-label={who ? L(`Technician: ${who.name}. Change`, `Technicienne : ${who.name}. Changer`) : L('Choose who did this', 'Choisir qui a fait ce service')}>
                       {who ? <><Avatar name={who.name} color={who.color} size={24} />{who.name}</> : <><UserRound size={18} aria-hidden />{L('Who?', 'Qui ?')}</>}
                     </button>
                   )}
