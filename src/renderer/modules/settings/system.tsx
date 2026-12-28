@@ -55,10 +55,13 @@ function Restore({ backup, close }: { backup: BackupInfo; close: () => void }): 
   </Modal>
 }
 
+export async function stopPractice(): Promise<void> {
+  if (await confirm({ title: L('Go back to real sales?', 'Revenir aux vraies ventes ?'), body: L('Cards will be charged for real.', 'Les cartes seront vraiment débitées.'), yes: L('Real sales', 'Vraies ventes') })) await attempt(call('practice.set', { on: false }))
+}
 export function Practice(): JSX.Element {
   const on = app.use((s) => s.practice)
   const start = async (): Promise<void> => {
-    if (on) return void attempt(call('practice.set', { on: false }))
+    if (on) return void stopPractice()
     if (await confirm({ title: L('Start practice mode?', 'Commencer le mode pratique?'), body: L('The register restarts on a copy. Stop with the yellow bar at the top.', 'La caisse redémarre sur une copie. Arrêtez avec la barre jaune en haut.'), yes: L('Start practising', 'Commencer la pratique') })) await attempt(call('practice.set', { on: true }))
   }
   return <>

@@ -60,7 +60,7 @@ export interface Checkout { ticket: Ticket; totals: Totals; payments: Payment[];
 /**
  * sending   → about to be sent (saved BEFORE any network call)
  * waiting   → terminal accepted it, customer is paying
- * unknown   → we lost contact; a person must look at the terminal
+ * unknown   → no result (no contact, or it took too long); a person must look at the terminal
  */
 export type AttemptStatus = 'sending' | 'waiting' | 'unknown' | 'approved' | 'declined' | 'cancelled' | 'failed'
 export interface TerminalAttempt {

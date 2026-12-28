@@ -56,8 +56,8 @@ export interface Api {
   'checkout.terminalStart': [{ ticketId: T.ID; amountCents: number; tipCents: number }, T.Checkout]
   /** Ask the provider again now. */
   'checkout.terminalCheck': [{ attemptId: T.ID }, T.Checkout]
-  /** A person read the terminal's screen and tells us what happened. */
-  'checkout.terminalResolve': [{ attemptId: T.ID; outcome: 'approved' | 'declined'; tipCents?: number }, T.Checkout]
+  /** A person read the terminal's screen and tells us what happened. The provider is asked once more first: if the card was approved, that wins. */
+  'checkout.terminalResolve': [{ attemptId: T.ID; outcome: 'approved' | 'declined' | 'cancelled'; tipCents?: number }, T.Checkout]
   'checkout.complete': [{ ticketId: T.ID }, { sale: T.Sale; changeCents: number }]
 
   'sales.search': [{ query?: string; from?: string; to?: string; limit?: number }, T.SaleSummary[]]
@@ -117,7 +117,7 @@ export type In<C extends Channel> = Api[C][0]
 export type Out<C extends Channel> = Api[C][1]
 export type Handlers = { [C in Channel]: (input: In<C>) => Out<C> | Promise<Out<C>> }
 
-export interface Events { attempt: T.TerminalAttempt; appointments: null; team: null; settings: T.Settings; locked: null; updates: T.UpdateState }
+export interface Events { attempt: T.TerminalAttempt; /** what was recorded and what the card company says do not match: a person must act */ terminalWarning: string; appointments: null; team: null; settings: T.Settings; locked: null; updates: T.UpdateState }
 
 export type ErrorCode = 'PERMISSION' | 'INVALID' | 'NOT_FOUND' | 'CONFLICT' | 'NO_SHIFT' | 'INTERNAL'
 /** Errors carry both languages; the screen picks one. */

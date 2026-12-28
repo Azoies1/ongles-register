@@ -139,6 +139,50 @@ assert.equal((await k.call('shift.report', {})).expectedCents, drawer + half + r
 await k.close()
 assert.deepEqual(k.errors, [])
 
+// The card terminal, with a pretend Helcim: cancelling, losing contact, and a card approved at the last second.
+const t = await launch({ demo: true, settings: { terminal: { provider: 'helcim', config: { deviceCode: 'TEST' } } } })
+await t.call('settings.setSecret', { key: 'terminal.helcim.apiToken', value: 'not-a-real-key' })
+await t.app.evaluate(() => {
+  globalThis.helcim = { purchases: 0, sent: null, lose: false, approve: null }
+  globalThis.fetch = async (url, init) => {
+    const h = globalThis.helcim
+    if (init?.method === 'POST') { h.purchases++; h.sent = JSON.parse(init.body); if (h.lose) throw new Error('lost'); return new Response('', { status: 202 }) }
+    const asked = new URL(url).searchParams.get('invoiceNumber')
+    return new Response(JSON.stringify(h.approve !== null && asked === h.sent?.invoiceNumber ? [{ transactionId: 1, invoiceNumber: asked, type: 'purchase', status: 'APPROVED', amount: h.sent.transactionAmount + h.approve, cardNumber: '4242********4242', cardType: 'VI' }] : []))
+  }
+})
+const helcim = (patch) => t.app.evaluate((_, p) => Object.assign(globalThis.helcim, p), patch)
+const shot = async (name) => { if (process.env.SHOTS) await t.page.screenshot({ path: join(process.env.SHOTS, `card-${name}.png`) }) }
+const press = (text) => t.page.click(`.register-stage button:text-is("${text}"), .register-stage button:has(span:text-is("${text}"))`), says = (text) => t.page.waitForSelector(`.register-stage h3:has-text("${text}")`)
+const sold = (await t.call('sales.search', {})).length
+await t.page.click('.register-take'); await press('Card')
+await says('Waiting for the card'); await shot('waiting')
+await press('Cancel'); await says('Press Cancel on the terminal'); await shot('cancel')
+await press('It’s cancelled'); await says('How is the customer paying?')
+await helcim({ lose: true }); await press('Card')
+await says('Did the terminal say Approved?'); await shot('ask')
+await press('No'); await says('Press Cancel on the terminal')
+await press('It’s cancelled'); await says('How is the customer paying?')
+await press('Card'); await says('Did the terminal say Approved?')
+await press('Yes'); await says('Tip on the terminal?'); await shot('tip')
+await t.page.keyboard.type('500'); await press('Add $5.00 tip')
+await t.page.waitForSelector('.register-done')
+const paid = await t.call('sales.get', { id: (await t.call('sales.search', {}))[0].id })
+assert.equal(paid.payments.length, 1); assert.equal(paid.tipCents, 500)
+await t.page.keyboard.press('Escape'); await t.page.reload(); await t.page.waitForSelector('.rail')
+// approved on the terminal while someone presses Cancel: the sale is recorded, and the card is charged once
+await t.page.click('.register-tile:not(:has(.register-ask)):not(:has-text("+")) >> nth=0')
+await t.page.click('.register-take'); await helcim({ lose: false }); await press('Card')
+await says('Waiting for the card'); await press('Cancel')
+await helcim({ approve: 3 }); await press('It’s cancelled')
+await t.page.waitForSelector('.register-done')
+const saved = await t.call('sales.search', {})
+assert.equal(saved.length, sold + 2)
+assert.equal((await t.call('sales.get', { id: saved[0].id })).tipCents, 300)
+assert.equal(await t.app.evaluate(() => globalThis.helcim.purchases), 4)
+await t.close()
+assert.deepEqual(t.errors, [])
+
 // First-run setup, start to finish, for a store in New York that types its own list.
 const c = await launch({ setup: false })
 const next = () => c.page.click('.setup > footer .btn.primary')
