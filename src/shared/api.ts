@@ -71,6 +71,8 @@ export interface Api {
   /** A person looked and tells us what happened. */
   'refund.resolve': [{ id: T.ID; outcome: 'approved' | 'declined' }, T.CardRefund]
   'sales.setTips': [{ saleId: T.ID; shares: { staffId: T.ID; cents: number }[] }, T.Sale]
+  /** Who did how much of one service. Must add up to its price after discounts, before tax. */
+  'sales.setShares': [{ saleId: T.ID; lineId: T.ID; shares: { staffId: T.ID; cents: number }[] }, T.Sale]
 
   'giftcards.search': [{ query: string }, T.GiftCard[]]
   'giftcards.get': [{ code: string }, { card: T.GiftCard; entries: T.GiftCardEntry[] } | null]
@@ -86,6 +88,8 @@ export interface Api {
 
   /** from inclusive, to exclusive (ISO) */
   'reports.run': [{ from: string; to: string }, T.Report]
+  /** Services a person did or shared in; null = nobody named. Newest first. */
+  'reports.services': [{ from: string; to: string; staffId: T.ID | null }, T.ServiceLine[]]
   /** Shows a save dialog; returns the path or null if cancelled. */
   'reports.exportCsv': [{ kind: 'sales' | 'lines' | 'staff' | 'summary'; from: string; to: string }, string | null]
 

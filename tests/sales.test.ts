@@ -68,6 +68,37 @@ describe('refunds', () => {
     refund(s, [0, 1]) // only the second one
     expect(pay()).toEqual([['A', 3000, 1200], ['B', 0, 0]])
   })
+  it('shares one service between two people, and the sale itself does not move', () => {
+    const a = addStaff(ctx, 'A', 'staff', 40), b = addStaff(ctx, 'B', 'staff', 50)
+    const all = { from: '2000-01-01T00:00:00.000Z', to: '2100-01-01T00:00:00.000Z' }
+    const run = () => reportsService(ctx)['reports.run'](all)
+    const pay = () => run().byStaff.map((p) => [p.name, p.servicesNetCents, p.commissionCents, p.tipCents]).sort()
+    const share = (s: Sale, shares: [string, number][]) => salesService(ctx)['sales.setShares']({ saleId: s.id, lineId: s.lines[0].id, shares: shares.map(([staffId, cents]) => ({ staffId, cents })) }) as Sale
+    const s = sell([line({ kind: 'service', staffId: a.id, unitCents: 5000 })], 1000)
+    const before = run()
+    const after = share(s, [[a.id, 2000], [b.id, 3000]])
+    expect({ ...after, tips: [], lines: after.lines.map((l) => ({ ...l, shares: [] })) }).toEqual({ ...s, tips: [] })
+    expect({ ...run(), byStaff: [] }).toEqual({ ...before, byStaff: [] })
+    expect(pay()).toEqual([['A', 2000, 800, 400], ['B', 3000, 1500, 600]])
+    for (const id of [a.id, b.id]) expect(reportsService(ctx)['reports.services']({ ...all, staffId: id })).toMatchObject([{ id: s.lines[0].id, shares: [{ cents: 2000 }, { cents: 3000 }] }])
+
+    // must be exact, each person once, and only on the original sale
+    expect(() => share(s, [[a.id, 2000], [b.id, 2999]])).toThrow(/exactly/)
+    expect(() => share(s, [[a.id, 2000], [a.id, 3000]])).toThrow(/once/)
+    expect(() => share(s, [[a.id, 2000], ['nobody', 3000]])).toThrow(/once/)
+
+    // a rate changed later leaves those already on it alone; a tip shared by hand stays
+    ctx.db.prepare('UPDATE staff SET commission_pct = 90').run()
+    salesService(ctx)['sales.setTips']({ saleId: s.id, shares: [{ staffId: b.id, cents: 1000 }] })
+    share(s, [[a.id, 2500], [b.id, 2500]])
+    expect(pay()).toEqual([['A', 2500, 1000, 0], ['B', 2500, 1250, 1000]])
+
+    const back = refund(s, [1])
+    expect(() => share(back, [[a.id, 5000]])).toThrow(/original/)
+    expect(pay()).toEqual([['A', 0, 0, 0], ['B', 0, 0, 1000]])
+    expect(share(s, [[a.id, 5000]]).lines[0].shares).toEqual([])
+    expect((ctx.db.prepare("SELECT detail FROM audit WHERE action = 'sale.shares' ORDER BY id").all() as { detail: string }[])[0].detail).toContain('A $50.00 → A $20.00, B $30.00')
+  })
   it('restocks only when asked', () => {
     ctx.db.prepare("INSERT INTO items (id,kind,name,price_cents,track_stock,stock_qty) VALUES ('p','product','Oil',500,1,10)").run()
     const s = sell([line({ kind: 'product', itemId: 'p', qty: 4, unitCents: 500 })])

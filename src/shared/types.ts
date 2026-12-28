@@ -77,7 +77,7 @@ export interface CardRefundState { cards: { last4: string | null; brand: string 
 export interface SaleLine {
   id: ID; kind: LineKind; itemId: ID | null; categoryName: string | null; name: string; /** catalog names for the receipt; null when typed by hand */ nameEn: string | null; nameFr: string | null; qty: number; unitCents: number
   grossCents: number; discountCents: number; netCents: number; taxCents: number; taxes: TaxAmount[]
-  staffId: ID | null; staffName: string | null; giftCode: string | null
+  staffId: ID | null; staffName: string | null; /** who did how much of it, when shared afterwards; empty otherwise */ shares: TipShare[]; giftCode: string | null
   /** For refunds: the original sale line. */ refundOf: ID | null
   /** Already refunded on this line (sale lines only). */ refundedQty: number; refundedNetCents: number; refundedTaxCents: number
 }
@@ -124,6 +124,9 @@ export interface Report {
   byDay: { day: string; count: number; netCents: number; tipCents: number }[]
   /** local hour 0-23 */ byHour: { hour: number; count: number; netCents: number }[]
 }
+
+/** A service sold, as listed under a person in Reports. `shares` always adds up to `netCents`, except when nobody is named. */
+export interface ServiceLine { id: ID; saleId: ID; saleNumber: number; at: string; name: string; qty: number; netCents: number; shares: TipShare[] }
 
 export interface Appointment {
   id: ID; provider: string; startAt: string; durationMin: number

@@ -29,7 +29,7 @@ export function Receipt({ sale, onOpen }: { sale: Sale; onOpen: (id: string) => 
         <div key={l.id} className="sales-line">
           <Row label={`${Math.abs(l.qty) !== 1 ? `${Math.abs(l.qty)} × ` : ''}${l.name}`} value={$(l.grossCents)} />
           {l.discountCents !== 0 && <div className="sales-sub"><Row label={L('Discount', 'Rabais')} value={$(-l.discountCents)} /></div>}
-          {(l.staffName || l.giftCode || l.refundedQty > 0) && <div className="sales-sub">{[l.staffName, l.giftCode && `${L('Card', 'Carte')} ${l.giftCode}`, l.refundedQty > 0 && L(`${l.refundedQty} refunded`, `${l.refundedQty} remboursé(s)`)].filter(Boolean).join(' · ')}</div>}
+          {(l.staffName || l.shares.length > 0 || l.giftCode || l.refundedQty > 0) && <div className="sales-sub">{[l.shares.length ? l.shares.map((s) => `${s.staffName} ${$(s.cents)}`).join(', ') : l.staffName, l.giftCode && `${L('Card', 'Carte')} ${l.giftCode}`, l.refundedQty > 0 && L(`${l.refundedQty} refunded`, `${l.refundedQty} remboursé(s)`)].filter(Boolean).join(' · ')}</div>}
         </div>
       ))}
       <hr />

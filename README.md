@@ -8,7 +8,7 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 
 - **Sell**: services, products, other amounts and gift cards; one tap to say who did the work; discounts, tips, notes; put a bill on hold and come back to it.
 - **Get paid**: cash (with change and 5¢ rounding), card, gift card, e-transfer, or any mix.
-- **After the sale**: receipts, reprints, partial refunds, tip sharing.
+- **After the sale**: receipts, reprints, partial refunds, tip sharing, one service shared between several people.
 - **Run the day**: starting cash, cash in and out, a guided count at closing.
 - **Know your numbers**: sales, taxes, tips, commissions, best sellers; print them or save them for the accountant.
 - **Appointments**: shows the Square schedule and turns a booking into a bill in one click.

@@ -1,5 +1,7 @@
 import type { Handlers, In } from '@shared/api'
-import type { LineKind, PaymentMethod, Report, SaleSummary, TaxAmount } from '@shared/types'
+import type { LineKind, PaymentMethod, Report, SaleSummary, ServiceLine, TaxAmount } from '@shared/types'
+import { allocate } from '@shared/pricing'
+import { money } from '@shared/format'
 import { AppError, type Ctx } from '../context'
 
 interface SaleRow {
@@ -7,7 +9,7 @@ interface SaleRow {
   subtotal_cents: number; discount_cents: number; net_cents: number; tax_cents: number; taxes: string; total_cents: number; tip_cents: number; rounding_cents: number; created_at: string
 }
 interface LineRow {
-  sale_id: string; kind: LineKind; category_name: string | null; name: string; qty: number; unit_cents: number; gross_cents: number; discount_cents: number; net_cents: number; tax_cents: number
+  id: string; refund_of: string | null; sale_id: string; kind: LineKind; category_name: string | null; name: string; qty: number; unit_cents: number; gross_cents: number; discount_cents: number; net_cents: number; tax_cents: number
   staff_id: string | null; staff_name: string | null; commission_pct: number
 }
 interface PayRow { sale_id: string; method: PaymentMethod; amount_cents: number; tip_cents: number; rounding_cents: number }
@@ -17,6 +19,28 @@ type Where = { sql: string; params: unknown[] }
 const salesWhere = (ctx: Ctx, w: Where): SaleRow[] => ctx.db.prepare(`SELECT s.* FROM sales s WHERE ${w.sql} ORDER BY s.created_at, s.number`).all(...w.params) as SaleRow[]
 const childRows = <T>(ctx: Ctx, w: Where, select: string): T[] => ctx.db.prepare(`${select} WHERE x.sale_id IN (SELECT s.id FROM sales s WHERE ${w.sql})`).all(...w.params) as T[]
 const linesWhere = (ctx: Ctx, w: Where): LineRow[] => childRows(ctx, w, 'SELECT x.* FROM sale_lines x')
+
+type Doer = Pick<LineRow, 'staff_id' | 'staff_name' | 'commission_pct'> & { cents: number }
+/** Who earned each line's net amount. A refund takes back from the same people, in the same proportions. */
+function doersWhere(ctx: Ctx, w: Where): (l: LineRow) => Doer[] {
+  const shared = new Map<string, Doer[]>()
+  const rows = ctx.db.prepare(`SELECT h.* FROM line_shares h WHERE h.line_id IN (SELECT COALESCE(x.refund_of, x.id) FROM sale_lines x JOIN sales s ON s.id = x.sale_id WHERE ${w.sql}) ORDER BY h.rowid`).all(...w.params) as (Doer & { line_id: string })[]
+  for (const r of rows) shared.set(r.line_id, [...(shared.get(r.line_id) ?? []), r])
+  return (l) => {
+    const list = shared.get(l.refund_of ?? l.id)
+    if (!list) return [{ staff_id: l.staff_id, staff_name: l.staff_name, commission_pct: l.commission_pct, cents: l.net_cents }]
+    const parts = allocate(l.net_cents, list.map((d) => d.cents))
+    return list.map((d, i) => ({ ...d, cents: parts[i] }))
+  }
+}
+function services(ctx: Ctx, { from, to, staffId }: In<'reports.services'>): ServiceLine[] {
+  const w = resolve(ctx, { from, to }), doers = doersWhere(ctx, w), sales = new Map(salesWhere(ctx, w).map((s) => [s.id, s]))
+  return linesWhere(ctx, w).flatMap((l) => {
+    const s = sales.get(l.sale_id) as SaleRow, who = doers(l)
+    if (s.type !== 'sale' || l.net_cents <= 0 || (l.kind !== 'service' && l.kind !== 'custom') || !who.some((d) => d.staff_id === staffId)) return []
+    return [{ id: l.id, saleId: s.id, saleNumber: s.number, at: s.created_at, name: l.name, qty: l.qty, netCents: l.net_cents, shares: who.flatMap((d) => (d.staff_id ? [{ staffId: d.staff_id, staffName: d.staff_name ?? '', cents: d.cents }] : [])) }]
+  }).sort((a, b) => b.saleNumber - a.saleNumber)
+}
 
 /** Newest first. `whereSql` is a condition on `sales s`, for example 's.customer_id = ?'. */
 export function saleSummaries(ctx: Ctx, whereSql: string, params: unknown[], limit: number): SaleSummary[] {
@@ -106,6 +130,7 @@ export function runReport(ctx: Ctx, scope: Scope): Report {
   }
 
   // Custom amounts typed at the register count as services (and so earn commission).
+  const doers = doersWhere(ctx, w)
   type StaffAcc = Report['byStaff'][number] & { raw: number; sales: Set<string> }
   const staff = new Map<string | null, StaffAcc>()
   const current = new Map((ctx.db.prepare('SELECT id, name, commission_pct FROM staff').all() as { id: string; name: string; commission_pct: number }[]).map((s) => [s.id, s]))
@@ -114,10 +139,12 @@ export function runReport(ctx: Ctx, scope: Scope): Report {
     commissionPct: (id && current.get(id)?.commission_pct) || 0, commissionCents: 0, raw: 0, sales: new Set<string>()
   }))
   for (const l of goods) {
-    const p = person(l.staff_id, l.staff_name)
-    if (isSale(l)) p.sales.add(l.sale_id)
-    if (l.kind === 'product') p.productsNetCents += l.net_cents
-    else { p.servicesNetCents += l.net_cents; if (l.staff_id) p.raw += (l.net_cents * l.commission_pct) / 100 }
+    for (const d of doers(l)) {
+      const p = person(d.staff_id, d.staff_name)
+      if (isSale(l)) p.sales.add(l.sale_id)
+      if (l.kind === 'product') p.productsNetCents += d.cents
+      else { p.servicesNetCents += d.cents; if (d.staff_id) p.raw += (d.cents * d.commission_pct) / 100 }
+    }
   }
   for (const t of childRows<{ staff_id: string; staff_name: string; cents: number }>(ctx, w, 'SELECT x.* FROM tip_shares x')) person(t.staff_id, t.staff_name).tipCents += t.cents
   const byStaff = [...staff.values()].map(({ raw, sales: ids, ...p }) => ({ ...p, count: ids.size, commissionCents: Math.round(raw) || 0 }))
@@ -190,11 +217,12 @@ function exportRows(ctx: Ctx, kind: In<'reports.exportCsv'>['kind'], from: strin
     ]
   }
   if (kind === 'lines') {
-    const byId = new Map(sales.map((s) => [s.id, s]))
+    const byId = new Map(sales.map((s) => [s.id, s])), doers = doersWhere(ctx, w)
+    const staff = (l: LineRow): string => { const d = doers(l); return d.length > 1 ? d.map((x) => `${x.staff_name} ${money(x.cents, fr ? 'fr' : 'en')}`).join(' + ') : d[0].staff_name ?? '' }
     const lines = linesWhere(ctx, w).map((l) => ({ l, s: byId.get(l.sale_id) as SaleRow })).sort((a, b) => a.s.number - b.s.number)
     return [
       [t('Sale number', 'Numéro de vente'), 'Date', t('Time', 'Heure'), 'Type', t('Kind', 'Genre'), t('Category', 'Catégorie'), t('Item', 'Article'), t('Quantity', 'Quantité'), t('Unit price', 'Prix unitaire'), t('Gross', 'Brut'), t('Discount', 'Rabais'), t('Net', 'Net'), t('Tax', 'Taxes'), t('Staff', 'Employé')],
-      ...lines.map(({ l, s }): Cell[] => [s.number, ...when(s), type(s), l.kind, l.category_name ?? '', l.name, l.qty, $(l.unit_cents), $(l.gross_cents), $(l.discount_cents), $(l.net_cents), $(l.tax_cents), l.staff_name ?? ''])
+      ...lines.map(({ l, s }): Cell[] => [s.number, ...when(s), type(s), l.kind, l.category_name ?? '', l.name, l.qty, $(l.unit_cents), $(l.gross_cents), $(l.discount_cents), $(l.net_cents), $(l.tax_cents), staff(l)])
     ]
   }
   const r = runReport(ctx, { from, to })
@@ -216,6 +244,7 @@ function exportRows(ctx: Ctx, kind: In<'reports.exportCsv'>['kind'], from: strin
 
 export function reportsService(ctx: Ctx) {
   return {
+    'reports.services': (input) => services(ctx, input),
     'reports.run': ({ from, to }) => runReport(ctx, { from, to }),
     'reports.exportCsv': ({ kind, from, to }) => {
       if (!['sales', 'lines', 'staff', 'summary'].includes(kind)) throw new AppError('INVALID', 'Choose what to export.', 'Choisissez quoi exporter.')
@@ -224,5 +253,5 @@ export function reportsService(ctx: Ctx) {
       ctx.audit('reports.export', name)
       return ctx.platform.saveFile(name, csv)
     }
-  } satisfies Pick<Handlers, 'reports.run' | 'reports.exportCsv'>
+  } satisfies Pick<Handlers, 'reports.run' | 'reports.services' | 'reports.exportCsv'>
 }

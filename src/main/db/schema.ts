@@ -59,7 +59,9 @@ UPDATE settings SET json = json_set(json, '$.receipt.lang', CASE WHEN EXISTS (SE
 `CREATE TABLE card_refunds (id TEXT PRIMARY KEY, sale_id TEXT NOT NULL REFERENCES sales(id), payment_id TEXT NOT NULL REFERENCES payments(id), provider TEXT NOT NULL, original_id TEXT NOT NULL, amount_cents INTEGER NOT NULL,
   input TEXT NOT NULL, plan TEXT, staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, audit_name TEXT NOT NULL, status TEXT NOT NULL, message TEXT NOT NULL DEFAULT '', transaction_id TEXT UNIQUE, refund_sale_id TEXT REFERENCES sales(id), created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
 CREATE INDEX card_refund_sale ON card_refunds(sale_id);
-CREATE UNIQUE INDEX one_live_refund ON card_refunds(sale_id) WHERE status IN ('sending','waiting','unknown');`
+CREATE UNIQUE INDEX one_live_refund ON card_refunds(sale_id) WHERE status IN ('sending','waiting','unknown');`,
+// one service done by several people: what each did of the line's net amount. The sale itself never changes.
+`CREATE TABLE line_shares (line_id TEXT NOT NULL REFERENCES sale_lines(id), staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, commission_pct REAL NOT NULL, cents INTEGER NOT NULL CHECK (cents > 0), PRIMARY KEY (line_id, staff_id));`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number

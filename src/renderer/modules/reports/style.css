@@ -16,3 +16,5 @@
 .reports-export{display:grid;width:100%;text-align:left;min-height:3.75rem;padding:.625rem 1rem;border:1px solid var(--line-strong);border-radius:var(--r);background:var(--panel)}
 .reports-export:hover{background:var(--accent-bg)}
 @media (max-width:1450px){.reports-figure output{font-size:1.6rem}.reports-page .table th,.reports-page .table td{padding:.625rem .625rem}}
+.reports-person{display:inline-flex;align-items:center;gap:.25rem;min-height:2.75rem;margin:-.625rem 0;padding:0;border:0;background:none;font-weight:650}.reports-person svg{color:var(--muted)}.reports-person:hover{color:var(--accent)}
+.reports-services{max-height:26rem}

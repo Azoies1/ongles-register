@@ -11,7 +11,7 @@ import { useDebounced } from '@/lib/store'
 import type { ScreenModule } from '../types'
 import { Receipt } from './Receipt'
 import { RefundModal, left } from './Refund'
-import { TipsModal } from './Tips'
+import { ShareModal } from './Share'
 import { methodName } from './labels'
 import './style.css'
 
@@ -49,7 +49,8 @@ function Detail({ id, version, onOpen, onChanged }: { id: string; version: numbe
         </>}
       </div>
       {modal?.kind === 'refund' && <RefundModal sale={modal.sale} onClose={() => setModal(null)} onDone={onChanged} onShow={onOpen} />}
-      {modal?.kind === 'tips' && <TipsModal sale={modal.sale} onClose={() => setModal(null)} onSaved={() => { setModal(null); onChanged() }} />}
+      {modal?.kind === 'tips' && <ShareModal title={L(`Share the ${$(modal.sale.tipCents)} tip`, `Partager le pourboire de ${$(modal.sale.tipCents)}`)} totalCents={modal.sale.tipCents} shares={modal.sale.tips} onClose={() => setModal(null)}
+        onSave={async (shares) => { if (await attempt(call('sales.setTips', { saleId: modal.sale.id, shares }))) { toast(L('Tips changed', 'Pourboires modifiés')); setModal(null); onChanged() } }} />}
     </>
   )
 }
