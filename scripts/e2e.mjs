@@ -23,6 +23,15 @@ await b.signIn('Amy', '1234')
 assert.equal((await b.call('tickets.list')).length, 2)
 assert.equal((await b.call('reports.run', day())).collectedCents, r.collectedCents)
 
+// The trash can takes one item off the sale, and the box around the item opens it.
+const lines = b.page.locator('.register-line')
+await lines.first().click({ position: { x: 300, y: 80 } })
+await b.page.click('.modal button:has-text("Done")')
+assert.equal(await lines.count(), 2)
+await b.page.click('.register-remove >> nth=0')
+await b.page.waitForFunction(() => document.querySelectorAll('.register-line').length === 1)
+assert.equal(await b.page.locator('.modal').count(), 0)
+
 // Refund, then close the day to the cent.
 const [last] = await b.call('sales.search', {})
 const sale = await b.call('sales.get', { id: last.id })

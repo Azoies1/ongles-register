@@ -2,7 +2,7 @@
 The people using this are not comfortable with computers and have a customer in front of them.
 
 1. **One obvious next step.** Each screen has a single primary button, saying exactly what it does ("Take $45.99", not "Submit").
-2. **Words, not only icons.** Every icon has a visible label, except close and search.
+2. **Words, not only icons.** Every icon has a visible label, except close, search and the trash can on each item of a sale.
 3. **Big targets.** 44 px minimum; 56 px for anything used during a sale. Body text 16 px or more, never pale grey on white.
 4. **Nothing is lost.** Changes save by themselves. If something can't be undone, say so before, in one sentence.
 5. **Errors say what to do.** "The printer isn't answering. Check that it's on, then press Print again."

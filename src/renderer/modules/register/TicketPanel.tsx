@@ -6,7 +6,7 @@ import type { Staff, Ticket, TicketLine } from '@shared/types'
 import { Avatar, Button, Empty } from '@/ui/kit'
 import { app, useSettings } from '@/lib/app'
 import { $, L, nameOf, time } from '@/lib/i18n'
-import { change, discountLabel, isLocked, reg, setLineStaff, switchTo } from './state'
+import { change, discountLabel, isLocked, reg, removeLine, setLineStaff, switchTo } from './state'
 
 export interface PanelActions { customer: () => void; line: (l: TicketLine) => void; discount: () => void; hold: () => void; clear: () => void; take: () => void; openDay: () => void }
 
@@ -73,6 +73,7 @@ export function TicketPanel({ on }: { on: PanelActions }): JSX.Element {
                       </>}
                     </span>
                   </button>
+                  {!locked && <button type="button" className="register-remove" aria-label={L(`Remove ${l.name}`, `Retirer ${l.name}`)} title={L('Remove', 'Retirer')} onClick={() => removeLine(l.id)}><Trash2 size={20} aria-hidden /></button>}
                   {(who || (askable && settings.sale.askStaffPerLine)) && editing !== l.id && (
                     <button type="button" className={`register-who ${who ? '' : 'unset'} ${askLine === l.id ? 'asking' : ''}`} disabled={locked} onClick={() => setEditing(l.id)} aria-label={who ? L(`Technician: ${who.name}. Change`, `Technicienne : ${who.name}. Changer`) : L('Choose who did this', 'Choisir qui a fait ce service')}>
                       {who ? <><Avatar name={who.name} color={who.color} size={24} />{who.name}</> : <><UserRound size={18} aria-hidden />{L('Who?', 'Qui ?')}</>}
