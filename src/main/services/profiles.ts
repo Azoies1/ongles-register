@@ -44,7 +44,7 @@ export function addProfile(dataDir: string, path: string): Profile | null {
 }
 /** The running store as a file another register can start from. No keys, people, customers or sales. */
 export function toProfile(s: Settings, categories: Category[], items: Item[]): Profile {
-  const { setupDone: _done, backup: _backup, ...settings } = s
+  const { setupDone: _done, backup: _backup, team: _team, ...settings } = s
   const list = (cat: Category | null): ProfileCategory['items'] => items.filter((i) => i.active && i.categoryId === (cat?.id ?? null)).map((i) => ({
     name: i.name, nameFr: i.nameFr, kind: i.kind, priceCents: i.priceCents, ...(i.priceFrom ? { priceFrom: true } : {}), ...(i.addon ? { addon: true } : {}), ...(i.addon && i.addonWith.length ? { addonWith: categories.filter((c) => i.addonWith.includes(c.id)).map((c) => c.name) } : {}),
     ...(i.card ? { card: i.card } : {}), ...(i.durationMin === null ? {} : { durationMin: i.durationMin }), ...(i.externalId ? { externalId: i.externalId } : {}),

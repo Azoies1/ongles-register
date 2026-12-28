@@ -2,11 +2,11 @@
 import { useRef } from 'react'
 import { FileDown, ImagePlus, Trash2 } from 'lucide-react'
 import type { Lang, ModuleId, Settings } from '@shared/types'
-import { useSettings } from '@/lib/app'
+import { go, useSettings } from '@/lib/app'
 import { L } from '@/lib/i18n'
 import { toast } from '@/ui/overlays'
 import { Button, Field, Segmented, Toggle } from '@/ui/kit'
-import { attempt, call } from '@/lib/api'
+import { attempt, call, useCall } from '@/lib/api'
 import { save, SavedArea, SavedInput, Swatches } from './parts'
 
 /** Shrink to at most 400 px wide and under the 500 KB the register accepts. */
@@ -85,7 +85,7 @@ export function Features(): JSX.Element {
     {!!teams.length && <>
       <h3>{L('Add-ons', 'Extras')}</h3>
       <div className="panel">{teams.map((t) => <Toggle key={t.id} label={L(`Team from ${t.name}`, `Équipe de ${t.name}`)} help={L(`Your team follows the one in ${t.name}. Bookings stay there.`, `Votre équipe suit celle de ${t.name}. Les rendez-vous restent là-bas.`)} on={team.provider === t.id} onChange={(v) => void save({ team: { provider: v ? t.id : 'none' } })} />)}
-        {team.provider !== 'none' && <div><Button onClick={() => go('settings', { section: 'team' })}>{L('Set it up', 'Configurer')}</Button></div>}</div>
+        {team.provider !== 'none' && <div className="settings-setup"><Button onClick={() => go('settings', { section: 'team' })}>{L('Set it up', 'Configurer')}</Button></div>}</div>
     </>}
     <p className="muted small">{L('The Register and Settings are always there.', 'La Caisse et les Réglages restent toujours là.')}</p>
   </>
