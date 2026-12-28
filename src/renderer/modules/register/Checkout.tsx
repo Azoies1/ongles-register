@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Banknote, CreditCard, Gift, Send, Smartphone, Split, Trash2, Wallet, type LucideIcon } from 'lucide-react'
-import { roundCash } from '@shared/pricing'
+import { cashPart, roundCash } from '@shared/pricing'
 import type { Checkout as State, Payment, PaymentMethod, TerminalAttempt } from '@shared/types'
 import { Button, Field, Input, Keypad, Modal, MoneyInput } from '@/ui/kit'
 import { useSettings } from '@/lib/app'
@@ -131,7 +131,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
     )
   } else if (stage === 'customTip') body = <CustomTip initial={tip ?? 0} onDone={(c) => { setTip(c); setStage('method') }} onBack={() => setStage('method')} />
   else if (stage === 'split') body = <SplitStage due={due} onBack={() => setStage('method')} onPick={(s) => { setSplit(s); setStage('method') }} />
-  else if (stage === 'cash') body = <Cash amount={amount} tip={pendingTip} onBack={back} onPay={(tendered) => void pay({ method: 'cash', amountCents: amount, tipCents: pendingTip, tenderedCents: tendered })} />
+  else if (stage === 'cash') body = <Cash amount={amount} tip={pendingTip} onBack={back} onPay={(tendered) => void pay({ method: 'cash', amountCents: cashPart(amount, pendingTip, due, settings.sale.cashRounding), tipCents: pendingTip, tenderedCents: tendered })} />
   else if (stage === 'card' && (manual || byHand)) body = (
     <Center title={L('Type this amount on the card terminal', 'Tapez ce montant sur le terminal')} onBack={back}>
       <output className="register-huge">{$(amount + pendingTip)}</output>

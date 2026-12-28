@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allocate, priceTicket, roundCash, splitTips } from '../src/shared/pricing'
+import { allocate, cashPart, priceTicket, roundCash, splitTips } from '../src/shared/pricing'
 import { money, parseMoney } from '../src/shared/format'
 import { merge } from '../src/shared/defaults'
 import { provinces } from '../src/shared/regions'
@@ -26,6 +26,10 @@ describe('pricing', () => {
   })
   it('caps discounts at the price', () => expect(priceTicket({ lines: [L({ unitCents: 500 })], discount: { type: 'amount', value: 900, reason: '' } }, qc).totalCents).toBe(0))
   it('allocates and rounds', () => { expect(allocate(100, [1, 1, 1])).toEqual([34, 33, 33]); expect(allocate(-100, [1, 1, 1])).toEqual([-34, -33, -33]); expect([1, 2, 3, 7, 8].map((c) => roundCash(c, true))).toEqual([0, 0, 5, 5, 10]) })
+  it('takes off the bill what a cash part collects', () => {
+    expect([cashPart(5749, 0, 11498, true), cashPart(2587, 0, 5174, true), cashPart(2587, 101, 5174, true)]).toEqual([5750, 2585, 2589])
+    expect([cashPart(5174, 0, 5174, true), cashPart(5003, 0, 5004, true), cashPart(2587, 0, 5174, false)]).toEqual([5174, 5004, 2587])
+  })
   it('splits tips by work done', () => expect(splitTips(1000, [{ staffId: 'a', staffName: 'A', netCents: 3000 }, { staffId: 'b', staffName: 'B', netCents: 1000 }], { id: 'c', name: 'C' }).map((s) => s.cents)).toEqual([750, 250]))
   it('reads and writes money', () => { expect(parseMoney('12,5')).toBe(1250); expect(parseMoney('$1,200.50')).toBe(120050); expect(parseMoney('abc')).toBeNull(); expect(money(123456, 'fr')).toBe('1\u00a0234,56\u00a0$'); expect(money(-5)).toBe('-$0.05') })
   it('merges without touching the prototype', () => { merge({ a: 1 }, JSON.parse('{"__proto__":{"bad":1}}')); expect(({} as Record<string, unknown>).bad).toBeUndefined() })
