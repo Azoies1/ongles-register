@@ -63,8 +63,11 @@ function share(total: number, done: number, qty: number, q: number, last: boolea
   return last ? left : Math.max(0, Math.min(left, Math.round((total * q) / qty)))
 }
 
-function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale {
-  const actor = ctx.actor()
+/** The card company already gave this money back; `by` asked for it, maybe before signing out. */
+export interface CardRefunded { by: { id: string; name: string }; auditName: string; transactionId: string | null; cardLast4: string | null; cardBrand: string | null }
+
+export function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0], sent?: CardRefunded): Sale {
+  const actor = sent?.by ?? ctx.actor()
   const tip = cents(input.tipCents)
   const reason = String(input.reason ?? '').trim().slice(0, 500)
   const { method } = input
@@ -77,6 +80,7 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
   return ctx.db.transaction(() => {
     const sale = loadSale(ctx, input.saleId)
     if (sale.type !== 'sale') throw invalid('A refund cannot be refunded. Open the original sale.', 'On ne peut pas rembourser un remboursement. Ouvrez la vente d’origine.')
+    if (!sent && ctx.db.prepare("SELECT 1 FROM card_refunds WHERE sale_id = ? AND status IN ('sending','waiting','unknown')").get(sale.id)) throw new AppError('CONFLICT', 'A card refund of this receipt is not finished. Finish it first.', 'Un remboursement par carte de ce reçu n’est pas terminé. Terminez-le d’abord.')
     const shift = requireShift(ctx)
     const rows = lineRows(ctx, sale.id)
     const priorTaxes = ctx.db.prepare('SELECT taxes FROM sale_lines WHERE refund_of = ?')
@@ -110,7 +114,7 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
     if (gifts.size && method === 'giftcard') throw invalid('A gift card cannot be refunded onto a gift card. Choose cash or card.', 'On ne peut pas rembourser une carte-cadeau sur une carte-cadeau. Choisissez argent ou carte.')
     for (const [code, amount] of gifts) {
       const has = giftBalance(ctx, code)
-      if (has < amount) throw new AppError('CONFLICT', `This gift card was already used (only ${money(has)} left), so it cannot be refunded.`, `Cette carte-cadeau a déjà été utilisée (il reste ${money(has, 'fr')}), elle ne peut donc pas être remboursée.`)
+      if (has < amount && !sent) throw new AppError('CONFLICT', `This gift card was already used (only ${money(has)} left), so it cannot be refunded.`, `Cette carte-cadeau a déjà été utilisée (il reste ${money(has, 'fr')}), elle ne peut donc pas être remboursée.`)
     }
 
     const id = ctx.id(), number = ctx.nextNumber('sale'), now = ctx.now()
@@ -129,7 +133,7 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
         ctx.db.prepare('INSERT INTO stock_moves (id, item_id, delta, reason, sale_id, at) VALUES (?,?,?,?,?,?)').run(ctx.id(), o.item_id, l.qty, 'refund', id, now)
       }
     })
-    for (const [code, amount] of gifts) addGiftEntry(ctx, { code, deltaCents: -amount, kind: 'refund', saleNumber: number, note: 'gift card sale refunded' })
+    for (const [code, amount] of gifts) addGiftEntry(ctx, { code, deltaCents: -Math.min(amount, giftBalance(ctx, code)), kind: 'refund', saleNumber: number, note: 'gift card sale refunded' })
 
     if (out > 0) {
       const paymentId = ctx.id()
@@ -138,8 +142,8 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
         giftCode = input.giftCode?.trim() ? giftCodeOf(input.giftCode) : newGiftCode(ctx)
         addGiftEntry(ctx, { code: giftCode, deltaCents: out, kind: 'refund', saleNumber: number, paymentId })
       }
-      ctx.db.prepare('INSERT INTO payments (id, sale_id, method, amount_cents, tip_cents, rounding_cents, gift_code, created_at) VALUES (?,?,?,?,?,?,?,?)')
-        .run(paymentId, id, method, -total, -tip, rounding, giftCode, now)
+      ctx.db.prepare('INSERT INTO payments (id, sale_id, method, amount_cents, tip_cents, rounding_cents, gift_code, reference, card_last4, card_brand, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .run(paymentId, id, method, -total, -tip, rounding, giftCode, sent?.transactionId ?? null, sent?.cardLast4 ?? null, sent?.cardBrand ?? null, now)
     }
 
     if (tip > 0) {
@@ -150,7 +154,7 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
       holders.forEach((h, i) => { if (parts[i]) ctx.db.prepare('INSERT INTO tip_shares (sale_id, staff_id, staff_name, cents) VALUES (?,?,?,?)').run(id, h.staffId, h.staffName, -parts[i]) })
     }
 
-    ctx.audit('sale.refund', `#${number} of #${sale.number}: ${money(out)} by ${method}${method === 'card' ? ' (done on the card terminal)' : ''}. ${reason}`)
+    ctx.audit('sale.refund', `#${number} of #${sale.number}: ${money(out)} by ${method}${sent ? ' (sent to the card)' : method === 'card' ? ' (done on the card terminal)' : ''}. ${reason}`, sent?.auditName)
     return loadSale(ctx, id)
   })()
 }

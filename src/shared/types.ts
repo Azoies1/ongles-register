@@ -69,6 +69,11 @@ export interface TerminalAttempt {
   transactionId: string | null; cardLast4: string | null; cardBrand: string | null; createdAt: string; updatedAt: string
 }
 
+/** Money going back to the card that paid. Statuses as above; once approved, refundSaleId is its receipt. */
+export interface CardRefund { id: ID; saleId: ID; amountCents: number; status: AttemptStatus; /** the customer must tap their card */ onTerminal: boolean; message: string; refundSaleId: ID | null }
+/** Cards on a sale that the register can refund by itself, and a refund that is not finished yet. */
+export interface CardRefundState { cards: { last4: string | null; brand: string | null; leftCents: number }[]; pending: CardRefund | null }
+
 export interface SaleLine {
   id: ID; kind: LineKind; itemId: ID | null; categoryName: string | null; name: string; /** catalog names for the receipt; null when typed by hand */ nameEn: string | null; nameFr: string | null; qty: number; unitCents: number
   grossCents: number; discountCents: number; netCents: number; taxCents: number; taxes: TaxAmount[]

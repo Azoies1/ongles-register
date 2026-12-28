@@ -16,7 +16,7 @@
 
 **Two people share, or two ways to pay** — Press **Split payment**.
 
-**A mistake after paying** — **Receipts**, find it, **Refund**. A manager types their PIN.
+**A mistake after paying** — **Receipts**, find it, **Refund**. A manager types their PIN. A card paid through the terminal gets its money back by itself; follow the screen.
 
 **Evening** — **Cash → Close the day**. Count, type what you counted, press **Close the day**.
 

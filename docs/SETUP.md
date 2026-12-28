@@ -38,12 +38,16 @@ The drawer has no plug for the computer. Its cable goes into the **printer** (so
 It works right away in **manual mode**: type the amount on the terminal, then press Approved or Declined.
 
 To have the register send the amount:
-1. In your Helcim account, create an **API access** configuration that can process payments and read transactions. Copy the token.
+1. In your Helcim account, open **All Tools → Integrations → API Access Configuration** and create one with **General: Read**, **Settings: Read** and **Transaction Processing: Admin**. *Admin* is what allows refunds; with *Positive Transaction* the register can only take payments. Copy the token and paste it only into the register.
 2. Turn on **API mode** on the terminal and note its device code.
 3. Enter both in **Settings → Card terminal → Helcim**, then **Test connection**.
-4. **Do a real $1 sale, then refund it on the terminal**, before using it with customers. Try one declined card, and one payment with a tip added on the terminal.
+4. **Do a real $1 sale, then refund it from Receipts**, before using it with customers. Try one declined card, and one payment with a tip added on the terminal.
 
-Refunds to a card are done on the terminal, then recorded in the register.
+**Refunds** go back to the original card from **Receipts → Refund**, with a manager's PIN.
+- Until Helcim closes the day (usually 5 PM), it can only give back the whole payment, tip included. After that, any part of it.
+- Interac and other debit: once the day is closed, the customer must be there to tap or insert the same card on the terminal.
+- A card payment that was typed on the terminal by hand can't be refunded from the register. Refund it in Helcim or on the terminal, then record it.
+- If the internet drops during a refund, the register looks for it in Helcim and never sends it twice.
 
 ## 5. Square Appointments
 

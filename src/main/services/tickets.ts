@@ -15,6 +15,10 @@ export function findTicket(ctx: Ctx, id: string): { ticket: Ticket; status: 'ope
 export const hasPayments = (ctx: Ctx, ticketId: string): boolean => !!ctx.db.prepare('SELECT 1 FROM payments WHERE ticket_id = ? AND voided_at IS NULL').get(ticketId)
 export const hasLiveAttempt = (ctx: Ctx, ticketId: string): boolean => !!ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE ticket_id = ? AND status IN ('sending','waiting','unknown')").get(ticketId)
 
+export const hasLiveTerminal = (ctx: Ctx): boolean => !!ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()
+/** Card money may be moving, in or out: not the moment to close, restore or update. */
+export const cardBusy = (ctx: Ctx): boolean => !!ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown') UNION ALL SELECT 1 FROM card_refunds WHERE status IN ('sending','waiting','unknown')").get()
+
 export const liveAttemptError = (): AppError => new AppError('CONFLICT',
   'A card payment is still in progress. Look at the card terminal, then finish that payment first.',
   'Un paiement par carte est encore en cours. Regardez le terminal, puis terminez d’abord ce paiement.')

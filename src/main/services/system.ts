@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import type { Handlers } from '@shared/api'
 import type { AuditEntry, BackupInfo } from '@shared/types'
 import { AppError, type Ctx } from '../context'
+import { cardBusy } from './tickets'
 import { migrations } from '../db/schema'
 
 const NAME = /^register-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)(?:-\d+)?\.db$/
@@ -182,8 +183,8 @@ export function systemService(ctx: Ctx) {
     },
     'backup.restore': async ({ path }) => {
       if (ctx.practice) throw practiceError()
-      if (ctx.db.prepare("SELECT 1 FROM terminal_attempts WHERE status IN ('sending','waiting','unknown')").get()) {
-        throw new AppError('CONFLICT', 'A card payment is not finished. Finish it first, then restore.', 'Un paiement par carte n’est pas terminé. Terminez-le avant de restaurer.')
+      if (cardBusy(ctx)) {
+        throw new AppError('CONFLICT', 'A card payment or refund is not finished. Finish it first, then restore.', 'Un paiement ou un remboursement par carte n’est pas terminé. Terminez-le avant de restaurer.')
       }
       ctx.audit('backup.restore', path)
       const bad = new AppError('INVALID', 'This backup cannot be used. Choose another one from the list.', 'Cette sauvegarde est inutilisable. Choisissez-en une autre dans la liste.')
