@@ -26,7 +26,7 @@ The drawer has no plug for the computer. Its cable goes into the **printer** (so
 4. Press **Print a test page**, then **Open the drawer**.
 5. Ask whoever manages the router to reserve that address for the printer, so it doesn't change.
 
-**USB cable**: connect it, choose USB cable, then **Use this one**.
+**USB cable**: connect it, choose USB cable, **Search for the printer**, then **Use this one**. The register prints straight to it: no administrator password, and no printer to add in the Mac's settings. An entry marked *Old entry* is left over from an earlier installation.
 
 | Problem | Try |
 |---|---|
@@ -78,7 +78,7 @@ The register backs itself up every few hours on the same Mac. That doesn't help 
 
 **Settings → Updates**. Nothing is downloaded unless you ask.
 
-- **Get updates automatically** (off by default): new versions download in the background and are installed the next time the register opens, never during the day. A lost connection only pauses the download.
+- **Get updates automatically** (off by default): new versions download in the background. When one is ready, a small **Update ready** card appears between customers, never during a sale: **Restart** installs it, **Later** reminds you in 2 hours. If nobody presses Restart, it is installed the next time the register opens. A lost connection only pauses the download.
 - **Look for an update**: do it by hand.
 - **Update from a file**: choose the `Register-…-mac.zip` or `Register-…-x64.zip` you were given.
 
