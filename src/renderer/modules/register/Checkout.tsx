@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Banknote, CreditCard, Gift, Send, Smartphone, Split, Trash2, Wallet, type LucideIcon } from 'lucide-react'
 import { cashPart, roundCash } from '@shared/pricing'
 import type { Checkout as State, Payment, PaymentMethod, TerminalAttempt } from '@shared/types'
-import { Button, Field, Input, Keypad, Modal, MoneyInput } from '@/ui/kit'
-import { useSettings } from '@/lib/app'
+import { Button, Field, Input, Keypad, Modal } from '@/ui/kit'
+import { app, useSettings } from '@/lib/app'
+import { toast } from '@/ui/overlays'
 import { attempt as tryIt, call, useEvent } from '@/lib/api'
 import { $, L } from '@/lib/i18n'
 import { completed, live, reg } from './state'
@@ -15,7 +16,7 @@ type Stage = 'customTip' | 'method' | 'split' | PaymentMethod
 type Pay = { method: PaymentMethod; amountCents: number; tipCents: number; tenderedCents?: number; reference?: string; giftCode?: string }
 
 export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
-  const settings = useSettings()
+  const settings = useSettings(), practice = app.use((s) => s.practice)
   const co = reg.use((s) => s.co)
   const [tip, setTip] = useState<number | null>(null)
   const [stage, setStage] = useState<Stage>('method')
@@ -110,7 +111,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   const back = (): void => { setByHand(false); setDismissed(att?.id ?? null); setStage('method') }
 
   let body: ReactNode
-  if (waiting) body = <Terminal key={att!.id} attempt={att!} onUpdate={put} />
+  if (waiting) body = <Terminal key={att!.id} attempt={att!} onUpdate={put} onCancelled={back} />
   else if (co.dueCents === 0) {
     body = co.payments.length ? (
       <Center title={L('Paid in full', 'Entièrement payé')}>
@@ -122,23 +123,22 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
   } else if (failedAttempt && stage === 'card' && !byHand) {
     const declined = failedAttempt.status === 'declined'
     body = (
-      <Center title={declined ? L('Card declined', 'Carte refusée') : failedAttempt.status === 'cancelled' ? L('Payment cancelled', 'Paiement annulé') : L('The terminal did not get it', 'Le terminal n’a rien reçu')} tone="bad">
-        <p>{failedAttempt.message || L('Nothing was charged.', 'Rien n’a été débité.')}</p>
+      <Center title={declined ? L('Card declined', 'Carte refusée') : failedAttempt.status === 'cancelled' ? L('Payment cancelled', 'Paiement annulé') : L('Not sent to the terminal', 'Non envoyé au terminal')} tone="bad">
+        {failedAttempt.status === 'failed' && failedAttempt.message && <p>{failedAttempt.message}</p>}
         <Button big block kind="primary" onClick={() => void sendToTerminal()}>{L(`Try again — ${$(amount + pendingTip)}`, `Réessayer — ${$(amount + pendingTip)}`)}</Button>
         <Button big block onClick={back}>{L('Pay another way', 'Payer autrement')}</Button>
-        <Button big block kind="quiet" onClick={() => setByHand(true)}>{L('Type it on the terminal myself', 'Taper le montant moi-même sur le terminal')}</Button>
+        {failedAttempt.status === 'failed' && <Button big block kind="quiet" onClick={() => setByHand(true)}>{L('Type it on the terminal', 'Taper le montant sur le terminal')}</Button>}
       </Center>
     )
   } else if (stage === 'customTip') body = <CustomTip initial={tip ?? 0} onDone={(c) => { setTip(c); setStage('method') }} onBack={() => setStage('method')} />
   else if (stage === 'split') body = <SplitStage due={due} onBack={() => setStage('method')} onPick={(s) => { setSplit(s); setStage('method') }} />
   else if (stage === 'cash') body = <Cash amount={amount} tip={pendingTip} onBack={back} onPay={(tendered) => void pay({ method: 'cash', amountCents: cashPart(amount, pendingTip, due, settings.sale.cashRounding), tipCents: pendingTip, tenderedCents: tendered })} />
   else if (stage === 'card' && (manual || byHand)) body = (
-    <Center title={L('Type this amount on the card terminal', 'Tapez ce montant sur le terminal')} onBack={back}>
+    <Center title={L('Type this on the terminal', 'Tapez ce montant sur le terminal')} onBack={back}>
       <output className="register-huge">{$(amount + pendingTip)}</output>
-      {pendingTip > 0 && <p className="muted">{L(`Includes a ${$(pendingTip)} tip. Do not add it again on the terminal.`, `Comprend un pourboire de ${$(pendingTip)}. Ne l’ajoutez pas une deuxième fois sur le terminal.`)}</p>}
-      <p>{L('Then look at the terminal and press what it says.', 'Regardez ensuite le terminal et appuyez sur son résultat.')}</p>
+      {pendingTip > 0 && <p className="muted">{L('Tip included. Don’t add it again.', 'Pourboire compris. Ne l’ajoutez pas de nouveau.')}</p>}
       <div className="cols-2 register-wide">
-        <Button big onClick={back}>{L('Declined — try again', 'Refusée — réessayer')}</Button>
+        <Button big onClick={back}>{L('Declined', 'Refusée')}</Button>
         <Button big kind="primary" onClick={() => void pay({ method: 'card', amountCents: amount, tipCents: pendingTip })}>{L('Approved', 'Approuvée')}</Button>
       </div>
     </Center>
@@ -175,7 +175,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
 
   const tipShown = waiting ? co.tipCents + att!.tipCents : co.tipCents + pendingTip
   return (
-    <Modal title={L('Payment', 'Paiement')} onClose={waiting ? undefined : close} size="l">
+    <Modal title={practice ? L('Practice payment', 'Paiement de pratique') : L('Payment', 'Paiement')} onClose={waiting ? undefined : close} size="l">
       <div className="register-checkout">
         <div className={`register-summary ${stage === 'cash' && !waiting && due > 0 ? 'calm' : ''}`}>
           <dl className="num">
@@ -197,7 +197,7 @@ export function Checkout({ ticketId }: { ticketId: string }): JSX.Element {
           )}
           {!waiting && stage === 'method' && <Button block icon={ArrowLeft} onClick={close}>{L('Back to the ticket', 'Retour à la facture')}</Button>}
         </div>
-        <div className="register-stage">{body}</div>
+        <div className="register-stage">{practice && <p className="register-practice">{L('Practice: no card is charged', 'Pratique : aucune carte n’est débitée')}</p>}{body}</div>
       </div>
       {removing && <RemovePayment payment={removing} onClose={() => setRemoving(null)} onRemove={async (reason) => { const next = await tryIt(call('checkout.unpay', { ticketId, paymentId: removing.id, reason })); if (next) { put(next); setRemoving(null); setStage('method'); setFailed(false) } }} />}
     </Modal>
@@ -317,34 +317,52 @@ function Simple({ method, total, onPay, onBack }: { method: 'etransfer' | 'other
   )
 }
 
-function Terminal({ attempt: a, onUpdate }: { attempt: TerminalAttempt; onUpdate: (c: State) => void }): JSX.Element {
-  const [slow, setSlow] = useState(() => Date.now() - Date.parse(a.createdAt) > 20_000)
-  const [manual, setManual] = useState(false)
-  const [tip, setTip] = useState<number | null>(a.tipCents)
+/** One question at a time. Nothing here can charge the card: it only finds out what the terminal did. */
+function Terminal({ attempt: a, onUpdate, onCancelled }: { attempt: TerminalAttempt; onUpdate: (c: State) => void; onCancelled: () => void }): JSX.Element {
+  const [step, setStep] = useState<'cancel' | 'tip' | null>(null)
+  const [tip, setTip] = useState(0)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { if (slow) return; const t = setTimeout(() => setSlow(true), 20_000); return () => clearTimeout(t) }, [slow])
-  const run = async (p: Promise<State>): Promise<void> => { setBusy(true); const c = await tryIt(p); setBusy(false); if (c) onUpdate(c) }
-  const resolve = (outcome: 'approved' | 'declined'): void => void run(call('checkout.terminalResolve', { attemptId: a.id, outcome, ...(outcome === 'approved' ? { tipCents: tip ?? 0 } : {}) }))
-  const total = a.amountCents + a.tipCents
+  const amount = <output className="register-huge">{$(a.amountCents + a.tipCents)}</output>
+  const run = async (p: Promise<State>): Promise<State | undefined> => { setBusy(true); const c = await tryIt(p); setBusy(false); if (c) onUpdate(c); return c }
+  const approved = (tipCents: number): void => void run(call('checkout.terminalResolve', { attemptId: a.id, outcome: 'approved', tipCents }))
+  const cancelled = async (): Promise<void> => {
+    const c = await run(call('checkout.terminalResolve', { attemptId: a.id, outcome: 'cancelled' }))
+    if (!c) return
+    if (c.attempt?.status === 'cancelled') onCancelled()
+    else if (c.attempt?.status === 'approved') toast(L('The card was approved. The payment is saved.', 'La carte a été approuvée. Le paiement est enregistré.'), 'info')
+    else setStep(null) // the card company said something a person must read
+  }
 
-  if (a.status !== 'unknown' && !manual) return (
-    <Center title={a.status === 'sending' ? L('Sending to the terminal…', 'Envoi au terminal…') : L('Customer: tap or insert card on the terminal', 'Client : approchez ou insérez la carte sur le terminal')}>
-      <output className="register-huge">{$(total)}</output>
-      <p className="register-wait" role="status">{L('Waiting for the terminal…', 'En attente du terminal…')}</p>
-      {slow && <Button big onClick={() => setManual(true)}>{L('Internet problem? Do it by hand', 'Problème d’Internet ? Vérifier moi-même')}</Button>}
+  if (step === 'cancel') return (
+    <Center title={L('Press Cancel on the terminal', 'Appuyez sur Annuler sur le terminal')}>
+      {amount}
+      <div className="cols-2 register-wide">
+        <Button big disabled={busy} onClick={() => setStep(null)}>{L('Back', 'Retour')}</Button>
+        <Button big kind="primary" busy={busy} onClick={() => void cancelled()}>{L('It’s cancelled', 'C’est annulé')}</Button>
+      </div>
+    </Center>
+  )
+  if (step === 'tip') return (
+    <Center title={L('Tip on the terminal?', 'Pourboire sur le terminal ?')} onBack={() => setStep(null)}>
+      <Keypad value={tip} onChange={setTip} onEnter={() => { if (tip && !busy) approved(tip) }} />
+      <Button big kind="primary" busy={busy} onClick={() => approved(tip)}>{tip ? L(`Add ${$(tip)} tip`, `Ajouter ${$(tip)} de pourboire`) : L('No tip', 'Aucun pourboire')}</Button>
+    </Center>
+  )
+  if (a.status !== 'unknown') return (
+    <Center title={a.status === 'sending' ? L('Sending to the terminal…', 'Envoi au terminal…') : L('Waiting for the card', 'En attente de la carte')}>
+      {amount}
+      {a.status === 'waiting' && <Button big onClick={() => setStep('cancel')}>{L('Cancel', 'Annuler')}</Button>}
     </Center>
   )
   return (
-    <Center title={L('We lost contact with the terminal', 'Le contact avec le terminal est perdu')} tone="warn">
-      <p className="register-ask">{L('Look at its screen (or its receipt). Did it say APPROVED?', 'Regardez son écran (ou son reçu). Est-ce écrit APPROUVÉ ?')}</p>
-      <output className="register-big">{$(total)}</output>
-      <p className="muted">{L('Do not charge the card again until you have checked. This is how we avoid charging twice.', 'Ne débitez pas la carte de nouveau avant d’avoir vérifié. C’est ainsi qu’on évite de faire payer deux fois.')}</p>
-      <label className="register-sliptip"><span>{L('Tip shown on the slip', 'Pourboire indiqué sur le reçu')}</span><MoneyInput value={tip} onChange={setTip} /></label>
+    <Center title={L('Did the terminal say Approved?', 'Le terminal a-t-il dit Approuvé ?')}>
+      {amount}
+      {a.message ? <p>{a.message}</p> : <p className="muted">{L('Check its screen or receipt.', 'Regardez son écran ou son reçu.')}</p>}
       <div className="cols-2 register-wide">
-        <Button big disabled={busy} onClick={() => resolve('declined')}>{L('No, it was declined or cancelled', 'Non, refusé ou annulé')}</Button>
-        <Button big kind="primary" disabled={busy} onClick={() => resolve('approved')}>{L('Yes, approved', 'Oui, approuvé')}</Button>
+        <Button big disabled={busy} onClick={() => setStep('cancel')}>{L('No', 'Non')}</Button>
+        <Button big kind="primary" disabled={busy} onClick={() => (a.tipCents ? approved(a.tipCents) : setStep('tip'))}>{L('Yes', 'Oui')}</Button>
       </div>
-      <Button kind="quiet" busy={busy} onClick={() => { setManual(false); void run(call('checkout.terminalCheck', { attemptId: a.id })) }}>{L('Check again', 'Vérifier de nouveau')}</Button>
+      <Button kind="quiet" busy={busy} onClick={() => void run(call('checkout.terminalCheck', { attemptId: a.id }))}>{L('Check again', 'Vérifier de nouveau')}</Button>
     </Center>
   )
 }

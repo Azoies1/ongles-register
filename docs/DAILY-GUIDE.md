@@ -26,7 +26,8 @@
 
 | | |
 |---|---|
-| "We lost contact with the terminal" | Look at the terminal. If it says APPROVED, press **Yes, approved**. If not, press **No**. Never charge again before looking. |
+| "Did the terminal say Approved?" | Look at the terminal. If it says APPROVED, press **Yes**. If not, press **No** and cancel it on the terminal. Never charge again before looking. |
+| Customer changes their mind at the terminal | Press **Cancel** on the register, then Cancel on the terminal, then **It's cancelled**. |
 | Internet is down | Keep selling. Type card amounts on the terminal yourself. |
 | Printer doesn't answer | Is it on? Is there paper? Then print again. The sale is already saved. |
 | Power cut | Turn everything on again. Nothing is lost, even a bill in progress. |
