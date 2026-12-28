@@ -12,6 +12,7 @@ import { Setup } from './modules/setup'
 import { Overlays } from './ui/overlays'
 import { Button, Empty } from './ui/kit'
 import { Login } from './Login'
+import { UpdatePrompt } from './UpdatePrompt'
 
 /** A bug in one screen must never take down the register. */
 class Guard extends Component<{ children: ReactNode }, { bad: boolean }> {
@@ -48,6 +49,7 @@ function Shell(): JSX.Element {
         <button onClick={() => attempt(lock())} title={session!.name}><Lock size={24} aria-hidden />{L('Lock', 'Verrouiller')}</button>
       </nav>
       <main className="content"><Guard key={current.id}><current.Screen /></Guard></main>
+      <UpdatePrompt update={update} />
     </div>
   )
 }

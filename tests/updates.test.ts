@@ -8,7 +8,7 @@ import { openDb } from '../src/main/db'
 import { SWAP } from '../src/main/installer'
 import { copyBeforeUpdate } from '../src/main/services/system'
 import { checkNow, newer, startUpdates, takePending, updatesService } from '../src/main/services/updates'
-import { testCtx, testPlatform } from './helpers'
+import { addStaff, testCtx, testPlatform } from './helpers'
 
 const file = Buffer.from('a new version of the register '.repeat(5000))
 const digest = `sha256:${createHash('sha256').update(file).digest('hex')}`
@@ -71,6 +71,16 @@ describe('updates', () => {
     auto.ctx.updateSettings({ updates: { auto: true } })
     await checkNow(auto.ctx, auto.get)
     expect(takePending(auto.ctx.platform.dataDir, '1.0.0')).toMatchObject({ version: '1.2.0' })
+  })
+  it('lets staff restart into an update only when updates are automatic', async () => {
+    const t = setup()
+    await checkNow(t.ctx, t.get)
+    t.ctx.session = addStaff(t.ctx, 'Sam Staff', 'staff')
+    await expect(updatesService(t.ctx)['updates.install']()).rejects.toMatchObject({ code: 'PERMISSION', permission: 'manageSettings' })
+    expect(t.restarts).toHaveLength(0)
+    t.ctx.updateSettings({ updates: { auto: true } })
+    await updatesService(t.ctx)['updates.install']()
+    expect(t.restarts).toHaveLength(1)
   })
   it('waits for an unfinished card payment', async () => {
     const t = setup()

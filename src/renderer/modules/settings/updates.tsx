@@ -10,7 +10,7 @@ import { save } from './parts'
 
 export const autoLabel = (): { label: string; help: string } => ({
   label: L('Get updates automatically', 'Recevoir les mises à jour automatiquement'),
-  help: L('New versions download in the background and are put in place the next time the register opens, never during the day.', 'Les nouvelles versions se téléchargent en arrière-plan et s’installent à la prochaine ouverture de la caisse, jamais pendant la journée.')
+  help: L('New versions download in the background. Between customers, the register offers to restart; otherwise they are put in place the next time it opens.', 'Les nouvelles versions se téléchargent en arrière-plan. Entre deux clients, la caisse propose de redémarrer; sinon, elles s’installent à la prochaine ouverture.')
 })
 export function useUpdates(): UpdateState | undefined {
   const first = useCall('updates.state', undefined), [live, setLive] = useState<UpdateState>()
