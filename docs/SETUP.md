@@ -26,7 +26,7 @@ The drawer has no plug for the computer. Its cable goes into the **printer** (so
 4. Press **Print a test page**, then **Open the drawer**.
 5. Ask whoever manages the router to reserve that address for the printer, so it doesn't change.
 
-**USB cable**: connect it, choose USB cable, then **Use this one**.
+**USB cable**: connect it, choose USB cable, **Search for the printer**, then **Use this one**. The register prints straight to it: no administrator password, and no printer to add in the Mac's settings. An entry marked *Old entry* is left over from an earlier installation.
 
 | Problem | Try |
 |---|---|
