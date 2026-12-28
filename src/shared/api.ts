@@ -81,8 +81,8 @@ export interface Api {
   'print.shift': [{ shiftId: T.ID }, T.PrintResult]
   'print.report': [{ from: string; to: string }, T.PrintResult]
   'print.test': [void, T.PrintResult]
-  'printer.discover': [void, { queues: string[]; usb: { uri: string; name: string }[] }]
-  /** macOS: create a raw print queue for a USB printer and select it. */
+  'printer.discover': [void, { usb: { uri: string; name: string }[] | null; queues: { name: string; gone: boolean }[] }]
+  /** Print straight to this USB printer, without a queue. */
   'printer.setupUsb': [{ uri: string }, T.PrintResult]
   'drawer.open': [{ reason: string }, T.PrintResult]
 
