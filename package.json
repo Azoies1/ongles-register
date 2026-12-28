@@ -1,7 +1,7 @@
 {
   "name": "open-register",
   "productName": "Register",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "A friendly, modular, offline-first cash register for salons and small shops.",
   "repository": "Azoies1/ongles-register",

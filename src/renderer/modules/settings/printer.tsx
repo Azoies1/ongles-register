@@ -6,8 +6,11 @@ import { useSettings } from '@/lib/app'
 import { attempt, call } from '@/lib/api'
 import { L } from '@/lib/i18n'
 import { toast } from '@/ui/overlays'
-import { Button, Field, Segmented, Toggle } from '@/ui/kit'
+import { Badge, Button, Field, Segmented, Toggle } from '@/ui/kit'
 import { markSaved, save, SavedInput } from './parts'
+
+/** usb://RONGTA/RP332?serial=1 → RONGTA RP332; a queue name stays as it is */
+const shown = (q: string): string => { try { return q.startsWith('usb://') ? decodeURIComponent(q.slice(6).split('?')[0]).replace(/\//g, ' ') : q } catch { return q } }
 
 export function PrinterSection(): JSX.Element {
   const p = useSettings().printer
@@ -47,12 +50,12 @@ export function PrinterSection(): JSX.Element {
       </div>
     </div>}
     {p.driver === 'usb' && <div className="panel stack">
-      <p>{p.queue ? <>{L('Current printer:', 'Imprimante actuelle :')} <b>{p.queue}</b></> : L('No USB printer chosen yet. Plug it in, turn it on, then search.', 'Aucune imprimante USB choisie. Branchez-la, allumez-la, puis cherchez.')}</p>
+      <p>{p.queue ? <>{L('Current printer:', 'Imprimante actuelle :')} <b>{shown(p.queue)}</b></> : L('No USB printer chosen yet. Plug it in, turn it on, then search.', 'Aucune imprimante USB choisie. Branchez-la, allumez-la, puis cherchez.')}</p>
       <div><Button kind={p.queue ? 'plain' : 'primary'} icon={Search} busy={busy === 'search'} onClick={() => void search()}>{L('Search for the printer', 'Chercher l’imprimante')}</Button></div>
-      {found && !found.usb.length && <p className="notice warn">{L('No USB printer was found. Check that it is on and plugged in, then search again.', 'Aucune imprimante USB trouvée. Vérifiez qu’elle est allumée et branchée, puis cherchez de nouveau.')}</p>}
-      {found?.usb.map((u) => <div key={u.uri} className="settings-found"><b>{u.name}</b><Button busy={busy === u.uri} onClick={() => void use(u.uri)}>{L('Use this one', 'Utiliser celle-ci')}</Button></div>)}
+      {found && !found.usb?.length && <p className="notice warn">{found.usb ? L('No USB printer was found. Check that it is on and plugged in, then search again.', 'Aucune imprimante USB trouvée. Vérifiez qu’elle est allumée et branchée, puis cherchez de nouveau.') : L('This computer could not search for USB printers. Try again, or use a network cable.', 'Cet ordinateur n’a pas pu chercher les imprimantes USB. Réessayez ou utilisez un câble réseau.')}</p>}
+      {found?.usb?.map((u) => <div key={u.uri} className="settings-found"><b>{u.name}</b><Button disabled={u.uri === p.queue} busy={busy === u.uri} onClick={() => void use(u.uri)}>{u.uri === p.queue ? L('In use', 'Utilisée') : L('Use this one', 'Utiliser celle-ci')}</Button></div>)}
       {!!found?.queues.length && <><p className="muted small">{L('Or a printer already installed on this computer:', 'Ou une imprimante déjà installée sur cet ordinateur :')}</p>
-        {found.queues.map((q) => <div key={q} className="settings-found"><span>{q}</span><Button disabled={q === p.queue} onClick={() => void set({ driver: 'usb', queue: q })}>{q === p.queue ? L('In use', 'Utilisée') : L('Use this one', 'Utiliser celle-ci')}</Button></div>)}</>}
+        {found.queues.map((q) => <div key={q.name} className="settings-found"><span>{q.name} {q.gone && <Badge tone="warn">{L('Old entry, not connected', 'Ancienne entrée, non connectée')}</Badge>}</span><Button disabled={q.gone || q.name === p.queue} onClick={() => void set({ driver: 'usb', queue: q.name })}>{q.name === p.queue ? L('In use', 'Utilisée') : L('Use this one', 'Utiliser celle-ci')}</Button></div>)}</>}
     </div>}
     {p.driver !== 'none' && <>
       <div className="panel stack">
