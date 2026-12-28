@@ -4,7 +4,7 @@ import { appointmentsService, startAppointmentSync } from '../src/main/services/
 import type { Appointment } from '../src/shared/types'
 import { addStaff, testCtx } from './helpers'
 
-vi.mock('../src/main/adapters/terminals', () => ({ terminalFor: () => ({ adapter: { test: async (env: { config: { lang: string } }) => `terminal ${env.config.lang}` }, env: { config: {} } }) }))
+vi.mock('../src/main/adapters/terminals', () => ({ terminals: { manual: {} }, terminalFor: () => ({ adapter: { test: async (env: { config: { lang: string } }) => `terminal ${env.config.lang}` }, env: { config: {} } }) }))
 afterEach(() => vi.restoreAllMocks())
 
 const soon = (hours = 1): string => new Date(Date.now() + hours * 3_600_000).toISOString()

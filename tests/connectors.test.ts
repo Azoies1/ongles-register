@@ -2,7 +2,8 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Ctx } from '../src/main/context'
+import { createContext, type Ctx } from '../src/main/context'
+import { openDb } from '../src/main/db'
 import { NotSentError, type TerminalOutcome } from '../src/main/adapters/types'
 import { NeedsPersonError, terminalFor } from '../src/main/adapters/terminals'
 import { hideCards, judge, readManifest } from '../src/main/adapters/terminals/standard'
@@ -111,6 +112,12 @@ describe('installing', () => {
     expect(ctx.settings().terminal).toEqual({ provider: 'manual', config: { 'acme.device': '', deviceCode: 'H1' } })
     expect([ctx.secret('terminal.acme.key'), ctx.secret('terminal.helcim.apiToken')]).toEqual([null, 'keep'])
     expect(terminalFor(ctx, 'acme').adapter.automatic).toBe(false)
+  })
+  it('a store file that names a missing terminal starts in manual mode', () => {
+    const fresh = createContext(openDb(':memory:'), testPlatform())
+    authService(fresh)['setup.complete']({ profileId: 'default', ownerName: 'A', ownerPin: '1234', importCatalog: false, settings: { store: { name: 'S' }, terminal: { provider: 'square' } } })
+    expect(fresh.settings().terminal.provider).toBe('manual')
+    fresh.db.close()
   })
   it('practice mode knows the terminal but not its keys', async () => {
     await install(code(''))
