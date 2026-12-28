@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import { createServer, type Server } from 'node:net'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { checkUsb, discover, send } from '../src/main/adapters/printers'
@@ -84,11 +85,11 @@ describe('printing', () => {
     ctx.updateSettings({ printer: { driver: 'usb', queue: 'Office' } })
     const calls = cups({})
     await send(ctx.settings(), Buffer.from('x'))
-    expect(calls.map((c) => c[0])).toEqual(['lpstat', tool, 'lpstat', 'lp'])
-    expect(calls[3].slice(1, 5)).toEqual(['-d', 'Office', '-o', 'raw'])
+    expect(calls.map((c) => c[0])).toEqual(['lpstat', 'lpstat', 'lp'])
+    expect(calls[2].slice(1, 5)).toEqual(['-d', 'Office', '-o', 'raw'])
     ctx.updateSettings({ printer: { queue: 'a; rm -rf /' } })
     await expect(send(ctx.settings(), Buffer.from('x'))).rejects.toMatchObject({ problem: 'config' })
-    expect(calls).toHaveLength(4)
+    expect(calls).toHaveLength(3)
   })
   it('does not queue a job on a paused printer', async () => {
     const ctx = testCtx()
@@ -112,14 +113,6 @@ describe('printing', () => {
     cups({ [tool]: new Error('not permitted'), lpstat: 'device for Old: usb://A/B\n' })
     expect(await discover()).toEqual({ usb: null, queues: [{ name: 'Old', gone: false }] })
   })
-  it('prints straight over USB, also after a move to another socket', async () => {
-    const ctx = testCtx()
-    const calls = cups({ [tool]: listed })
-    ctx.updateSettings({ printer: { driver: 'usb', queue: 'usb://EPSON/TM-T20III?location=14' } })
-    await send(ctx.settings(), Buffer.from('x'))
-    expect(calls.map((c) => c.slice(0, -1))).toEqual([[], [tool, '1', 'register', 'Receipt', '1', '']])
-    expect((vi.mocked(execFile).mock.calls[1][2] as unknown as { env: Record<string, string> }).env.DEVICE_URI).toBe(epson)
-  })
   it('refuses an old entry whose printer is gone: the job would only wait', async () => {
     const ctx = testCtx()
     ctx.updateSettings({ printer: { driver: 'usb', queue: 'Old' } })
@@ -127,27 +120,49 @@ describe('printing', () => {
     await expect(send(ctx.settings(), Buffer.from('x'))).rejects.toMatchObject({ problem: 'unplugged' })
     expect(calls.some((c) => c[0] === 'lp')).toBe(false)
   })
-  it('counts a job as printed only when every byte went out before the time limit', async () => {
-    const ctx = testCtx()
-    ctx.updateSettings({ printer: { driver: 'usb', queue: epson } })
-    for (const [sent, ok] of [[5, true], [3, false]] as const) {
-      vi.mocked(execFile).mockImplementation(((_c: string, args: string[], _o: unknown, cb: (e: Error | null, out: string, err: string) => void) =>
-        args.length ? cb(Object.assign(new Error('killed'), { killed: true }), '', `DEBUG: Sent ${sent} bytes...`) : cb(null, listed, '')) as never)
-      const job = send(ctx.settings(), Buffer.from('hello'))
-      if (ok) await job
-      else await expect(job).rejects.toMatchObject({ problem: 'unreachable' })
+  /** The Mac's USB tool: it reports as it goes and lingers until it is stopped. Returns the addresses it was asked to print to ('' = a search). */
+  function usb(list: string, job: (uri: string) => string[]): string[] {
+    const asked: string[] = []
+    vi.mocked(execFile).mockImplementation(((_c: string, args: string[], o: { env: Record<string, string> }, cb: (e: Error | null, out: string, err: string) => void) => {
+      asked.push(args.length ? o.env.DEVICE_URI : '')
+      if (!args.length) return cb(null, list, '')
+      const said = job(o.env.DEVICE_URI), stderr = new EventEmitter()
+      let ended = false
+      const kill = () => { if (!ended) { ended = true; cb(Object.assign(new Error('killed'), { killed: true }), '', said.join('')) } }
+      setTimeout(() => { said.forEach((x) => stderr.emit('data', x)); setTimeout(kill, 20) /* out of time */ })
+      return { stderr, kill }
+    }) as never)
+    return asked
+  }
+  const open = 'DEBUG: Opening connection\n', absent = ['STATE: +connecting-to-device\n', 'STATE: +offline-report\n']
+  const all = [open, 'DEBUG: Sending print file, 5 bytes...\nDEBUG: Se', 'nt 5 bytes...\n']
+  const hello = Buffer.from('hello')
+  const usbSettings = (queue: string) => { const ctx = testCtx(); ctx.updateSettings({ printer: { driver: 'usb', queue } }); return ctx.settings() }
+
+  it('prints over USB without searching first', async () => {
+    const asked = usb(listed, () => all)
+    await send(usbSettings(epson), hello)
+    expect(asked).toEqual([epson])
+  })
+  it('counts a job as printed only when every byte went out, and never sends it twice', async () => {
+    for (const said of [[open, 'DEBUG: Sending print file, 5 bytes...\n', 'DEBUG: Sent 3 bytes...\n'], [open], [...absent, open]]) {
+      const asked = usb(listed, () => said)
+      await expect(send(usbSettings(epson), hello)).rejects.toMatchObject({ problem: 'unreachable' })
+      expect(asked).toEqual([epson])
     }
   })
-  it('does not send to an unplugged printer or guess between two', async () => {
-    const ctx = testCtx()
-    ctx.updateSettings({ printer: { driver: 'usb', queue: 'usb://EPSON/TM-T20III?serial=9' } })
-    let calls = cups({ [tool]: '' })
-    const r = await printReceipt(ctx, 'a')
-    expect(r.ok).toBe(false)
-    expect(r.message).toContain('not found')
-    expect(calls).toHaveLength(1)
-    calls = cups({ [tool]: listed + listed.replace('serial=1', 'serial=2') })
-    await expect(send(ctx.settings(), Buffer.from('x'))).rejects.toMatchObject({ problem: 'unplugged' })
-    expect(calls).toHaveLength(1)
+  it('finds the printer again after a move to another socket', async () => {
+    const old = 'usb://EPSON/TM-T20III?location=14'
+    const asked = usb(listed, (uri) => (uri === old ? absent : all))
+    await send(usbSettings(old), hello)
+    expect(asked).toEqual([old, '', epson])
+  })
+  it('says when the printer is unplugged, and does not guess between two', async () => {
+    const saved = 'usb://EPSON/TM-T20III?serial=9'
+    for (const list of ['', listed + listed.replace('serial=1', 'serial=2')]) {
+      const asked = usb(list, () => absent)
+      await expect(send(usbSettings(saved), hello)).rejects.toMatchObject({ problem: 'unplugged' })
+      expect(asked).toEqual([saved, ''])
+    }
   })
 })
