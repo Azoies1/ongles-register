@@ -105,7 +105,7 @@ describe('setup and practice', () => {
     expect(s.store.name).toBe('Amy Ongles Spa')
     expect(s.terminal.provider).toBe('manual')
     expect(s.appointments.provider).toBe('square')
-    expect(s.receipt.lang).toBe('both')
+    expect(s.receipt.lang).toBe('fr')
     expect(ctx.session?.role).toBe('owner')
     const items = ctx.db.prepare('SELECT price_cents p, tax_ids t FROM items').all() as { p: number | null; t: string }[]
     expect(items.length).toBe(52)

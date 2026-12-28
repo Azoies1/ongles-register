@@ -70,7 +70,7 @@ export interface TerminalAttempt {
 }
 
 export interface SaleLine {
-  id: ID; kind: LineKind; itemId: ID | null; categoryName: string | null; name: string; qty: number; unitCents: number
+  id: ID; kind: LineKind; itemId: ID | null; categoryName: string | null; name: string; /** catalog names for the receipt; null when typed by hand */ nameEn: string | null; nameFr: string | null; qty: number; unitCents: number
   grossCents: number; discountCents: number; netCents: number; taxCents: number; taxes: TaxAmount[]
   staffId: ID | null; staffName: string | null; giftCode: string | null
   /** For refunds: the original sale line. */ refundOf: ID | null
@@ -139,7 +139,7 @@ export interface Settings {
   taxes: TaxRate[]
   sale: { cashRounding: boolean; askStaffPerLine: boolean; quickCash: number[]; discountPresets: number[]; methods: Record<PaymentMethod, boolean>; /** staff must type a PIN after this many idle minutes; 0 = never */ autoLockMin: number; maxStaffDiscountPct: number }
   tips: { enabled: boolean; presets: number[] }
-  receipt: { header: string; footer: string; footerFr: string; autoPrint: 'always' | 'ask' | 'never'; showStaff: boolean; lang: Lang | 'both' }
+  receipt: { header: string; footer: string; footerFr: string; autoPrint: 'always' | 'ask' | 'never'; lang: Lang }
   printer: { driver: 'none' | 'network' | 'usb'; host: string; port: number; queue: string; widthChars: 48 | 42 | 32; codepage: number; accents: boolean; openDrawerOnCash: boolean; drawerPin: 0 | 1 }
   terminal: { provider: string; /** provider specific */ config: Record<string, string> }
   appointments: { provider: string; config: Record<string, string>; syncMinutes: number }

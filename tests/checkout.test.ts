@@ -13,6 +13,7 @@ vi.mock('../src/main/services/printing', () => printer)
 import { NeedsPersonError } from '../src/main/adapters/terminals'
 import { checkoutService, recoverAttempts, watchAttempt } from '../src/main/services/checkout'
 import { ticketsService } from '../src/main/services/tickets'
+import { salesService } from '../src/main/services/sales'
 import { shiftsService } from '../src/main/services/shifts'
 import { giftBalance, giftcardsService } from '../src/main/services/giftcards'
 
@@ -86,6 +87,16 @@ describe('cash', () => {
     expect(() => pay['checkout.pay']({ ticketId: t.id, method: 'other' })).toThrow(/turned off/)
     expect(payments()).toHaveLength(0)
   })
+})
+
+it('keeps both catalog names with the sale and its refund, even after a rename', () => {
+  ctx.db.prepare("INSERT INTO items (id, kind, name, name_fr, price_cents) VALUES ('i', 'service', 'Manicure', 'Manucure', 4000)").run()
+  const t = open([line({ kind: 'service', itemId: 'i' })])
+  pay['checkout.pay']({ ticketId: t.id, method: 'card' })
+  const { sale } = pay['checkout.complete']({ ticketId: t.id }) as { sale: Sale }
+  ctx.db.prepare("UPDATE items SET name = 'New', name_fr = 'Nouveau'").run()
+  const back = salesService(ctx)['sales.refund']({ saleId: sale.id, lines: [{ saleLineId: sale.lines[0].id, qty: 1 }], tipCents: 0, method: 'card', reason: 'Test', restock: false }) as Sale
+  for (const s of [sale, back]) expect(s.lines[0]).toMatchObject({ nameEn: 'Manicure', nameFr: 'Manucure' })
 })
 
 describe('gift cards', () => {

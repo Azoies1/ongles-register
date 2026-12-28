@@ -295,18 +295,18 @@ function complete(ctx: Ctx, ticketId: string): { sale: Sale; changeCents: number
       .run(id, number, ticketId, shift.id, actor.id, actor.name, ticket.customerId, ticket.customerName, ticket.note, totals.subtotalCents, totals.discountCents, totals.netCents,
         totals.taxCents, JSON.stringify(totals.taxes), totals.totalCents, tipCents, payments.reduce((a, p) => a + p.roundingCents, 0), now)
 
-    const item = ctx.db.prepare('SELECT i.track_stock, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id WHERE i.id = ?')
+    const item = ctx.db.prepare('SELECT i.track_stock, i.name, i.name_fr, c.name AS category FROM items i LEFT JOIN categories c ON c.id = i.category_id WHERE i.id = ?')
     const staff = ctx.db.prepare('SELECT name, commission_pct FROM staff WHERE id = ?')
     const insert = ctx.db.prepare(`INSERT INTO sale_lines (id, sale_id, pos, kind, item_id, category_name, name, qty, unit_cents, gross_cents, discount_cents, net_cents, tax_cents, taxes,
-        staff_id, staff_name, commission_pct, gift_code) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        staff_id, staff_name, commission_pct, gift_code, name_en, name_fr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     const earners: { staffId: string | null; staffName: string | null; netCents: number }[] = []
     ticket.lines.forEach((l, pos) => {
       const t = totals.lines[pos]
-      const it = l.itemId ? (item.get(l.itemId) as { track_stock: number; category: string | null } | undefined) : undefined
+      const it = l.itemId ? (item.get(l.itemId) as { track_stock: number; name: string; name_fr: string; category: string | null } | undefined) : undefined
       const who = l.staffId ? (staff.get(l.staffId) as { name: string; commission_pct: number } | undefined) : undefined
       const code = l.kind === 'giftcard' ? giftCodeOf(l.giftCode) : null
       insert.run(ctx.id(), id, pos, l.kind, l.itemId, it?.category ?? null, l.name, l.qty, l.unitCents, t.grossCents, t.discountCents, t.netCents, t.taxCents, JSON.stringify(t.taxes),
-        who ? l.staffId : null, who?.name ?? null, who?.commission_pct ?? 0, code)
+        who ? l.staffId : null, who?.name ?? null, who?.commission_pct ?? 0, code, it?.name ?? null, it?.name_fr ?? null)
       if (who && !code) earners.push({ staffId: l.staffId, staffName: who.name, netCents: t.netCents })
       if (code) addGiftEntry(ctx, { code, deltaCents: t.netCents, kind: 'issue', saleNumber: number })
       if (it?.track_stock && l.kind === 'product') {

@@ -1,5 +1,5 @@
 import { money, rate } from '@shared/format'
-import type { Lang, Report, Sale, Settings, ShiftReport, PaymentMethod } from '@shared/types'
+import type { Lang, Report, Sale, SaleLine, Settings, ShiftReport, PaymentMethod } from '@shared/types'
 import { EscPos } from './escpos'
 
 export interface ReceiptOptions { reprint?: boolean; practice?: boolean; /** remaining balance by gift card code */ giftBalances?: Record<string, number> }
@@ -11,13 +11,13 @@ const pad = (n: number): string => String(n).padStart(2, '0')
 export const localDay = (iso: string): string => { const d = new Date(iso); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
 export const localDateTime = (iso: string): string => { const d = new Date(iso); return `${localDay(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
-/** `t` writes a label in the wanted language (or both), `m` writes money. */
-function words(s: Settings, lang: Lang | 'both') {
-  const one: Lang = lang === 'both' ? s.language : lang
-  return {
-    t: (en: string, fr: string): string => (lang === 'both' ? (en === fr ? en : `${en}/${fr}`) : lang === 'fr' ? fr : en),
-    m: (cents: number): string => money(cents, one)
-  }
+/** `t` picks the label in the wanted language, `m` writes money. */
+const words = (lang: Lang) => ({ t: (en: string, fr: string): string => (lang === 'fr' ? fr : en), m: (cents: number): string => money(cents, lang) })
+/** What was sold, in the receipt's language. Only a name typed by hand prints as it was typed. */
+function lineName(l: SaleLine, t: (en: string, fr: string) => string): string {
+  if (l.kind === 'giftcard') return t('Gift card', 'Carte-cadeau')
+  if (l.kind === 'custom' && (l.name === 'Other' || l.name === 'Autre')) return t('Other', 'Autre')
+  return t(l.nameEn ?? '', l.nameFr ?? '') || l.name
 }
 
 function start(s: Settings, t: (en: string, fr: string) => string, practice?: boolean): EscPos {
@@ -31,29 +31,28 @@ function start(s: Settings, t: (en: string, fr: string) => string, practice?: bo
 const end = (p: EscPos): Buffer => p.feed(3).cut().build()
 
 export function receiptBytes(sale: Sale, s: Settings, o: ReceiptOptions = {}): Buffer {
-  const { t, m } = words(s, s.receipt.lang)
+  const { t, m } = words(s.receipt.lang)
   const p = start(s, t, o.practice)
   if (s.receipt.header) p.text(s.receipt.header)
-  if (sale.type === 'refund') p.bold(true).double(true).text(s.receipt.lang === 'fr' ? 'REMBOURSEMENT' : 'REFUND').double(false).text(s.receipt.lang === 'both' ? 'REMBOURSEMENT' : '').bold(false)
+  if (sale.type === 'refund') p.bold(true).double(true).text(t('REFUND', 'REMBOURSEMENT')).double(false).bold(false)
   if (o.reprint) p.bold(true).text(t('COPY (reprint)', 'COPIE (réimpression)')).bold(false)
   p.align('left').rule()
   p.row(`${t('No.', 'No')} ${sale.number}`, localDateTime(sale.createdAt))
   if (sale.refundOfNumber != null) p.text(`${t('Refund of sale', 'Remboursement de la vente')} ${sale.refundOfNumber}`)
-  p.text(`${t('Served by', 'Servi par')}: ${sale.cashierName}`)
   if (sale.customerName) p.text(`${t('Customer', 'Client')}: ${sale.customerName}`)
   p.rule()
   for (const l of sale.lines) {
-    p.row(Math.abs(l.qty) === 1 ? l.name : `${l.qty} x ${l.name}`, m(l.grossCents))
+    const name = lineName(l, t)
+    p.row(Math.abs(l.qty) === 1 ? name : `${l.qty} x ${name}`, m(l.grossCents))
     if (Math.abs(l.qty) !== 1) p.text(`  @ ${m(l.unitCents)}`)
     if (l.discountCents) p.row(t('Discount', 'Rabais'), m(-l.discountCents), '  ')
-    if (s.receipt.showStaff && l.staffName) p.text(`  ${t('with', 'avec')} ${l.staffName}`)
     if (l.kind === 'giftcard' && l.giftCode) p.text(`  ${t('Card', 'Carte')}: ${l.giftCode}`)
   }
   p.rule()
   p.row(t('Subtotal', 'Sous-total'), m(sale.subtotalCents))
   if (sale.discountCents) p.row(t('Discounts', 'Rabais'), m(-sale.discountCents))
   for (const x of sale.taxes) {
-    p.row(`${t(x.name, x.nameFr || x.name)} ${rate(x.ratePpm)}`, m(x.cents))
+    p.row(`${t(x.name, x.nameFr || x.name)} ${rate(x.ratePpm, s.receipt.lang)}`, m(x.cents))
     const number = s.taxes.find((r) => r.id === x.taxId)?.number
     if (number) p.text(`  # ${number}`)
   }
@@ -75,14 +74,14 @@ export function receiptBytes(sale: Sale, s: Settings, o: ReceiptOptions = {}): B
     if (left !== undefined) p.row(`${t('Balance left', 'Solde restant')} ${code}`, m(left))
   }
   p.align('center').feed(1)
-  if (s.receipt.lang !== 'fr' && s.receipt.footer) p.text(s.receipt.footer)
-  if (s.receipt.lang !== 'en' && s.receipt.footerFr) p.text(s.receipt.footerFr)
+  const footer = t(s.receipt.footer, s.receipt.footerFr)
+  if (footer) p.text(footer)
   if (o.practice) p.bold(true).text(t('PRACTICE - NOT A RECEIPT', 'PRATIQUE - PAS UN REÇU')).bold(false)
   return end(p)
 }
 
 function summary(p: EscPos, r: Report, s: Settings): void {
-  const { t, m } = words(s, s.language)
+  const { t, m } = words(s.language)
   p.row(t('Sales', 'Ventes'), String(r.salesCount))
   p.row(t('Refunds', 'Remboursements'), `${r.refundsCount}  ${m(r.refundsCents)}`)
   p.row(t('Before discounts', 'Avant rabais'), m(r.grossCents))
@@ -100,7 +99,7 @@ function summary(p: EscPos, r: Report, s: Settings): void {
 }
 
 export function reportBytes(r: Report, s: Settings, practice?: boolean): Buffer {
-  const { t } = words(s, s.language)
+  const { t } = words(s.language)
   const p = start(s, t, practice)
   p.bold(true).text(t('SALES REPORT', 'RAPPORT DES VENTES')).bold(false)
   // `to` is exclusive: show the last day that is included.
@@ -111,7 +110,7 @@ export function reportBytes(r: Report, s: Settings, practice?: boolean): Buffer 
 }
 
 export function shiftBytes(x: ShiftReport, s: Settings, practice?: boolean): Buffer {
-  const { t, m } = words(s, s.language)
+  const { t, m } = words(s.language)
   const p = start(s, t, practice)
   p.bold(true).text(`${t('CASH DRAWER REPORT', 'RAPPORT DE CAISSE')} #${x.shift.number}`).bold(false).align('left').rule()
   p.text(`${t('Opened', 'Ouverte')}: ${localDateTime(x.shift.openedAt)} - ${x.shift.openedBy}`)
@@ -135,7 +134,7 @@ export function shiftBytes(x: ShiftReport, s: Settings, practice?: boolean): Buf
 }
 
 export function testBytes(s: Settings): Buffer {
-  const { t, m } = words(s, s.language)
+  const { t, m } = words(s.language)
   const p = start(s, t)
   p.text(t('Printer test', 'Test de l’imprimante')).align('left').rule()
   p.text('é è ê à â ç î ï ô û ù É À Ç « » ’')

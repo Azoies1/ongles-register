@@ -8,7 +8,7 @@ export const defaultSettings: Settings = {
   taxes: [],
   sale: { cashRounding: true, askStaffPerLine: true, quickCash: [2000, 5000, 10000], discountPresets: [5, 10, 15, 20], methods: { cash: true, card: true, giftcard: true, etransfer: true, other: false }, autoLockMin: 10, maxStaffDiscountPct: 10 },
   tips: { enabled: true, presets: [15, 18, 20] },
-  receipt: { header: '', footer: 'Thank you! See you soon.', footerFr: 'Merci! À bientôt.', autoPrint: 'ask', showStaff: true, lang: 'en' },
+  receipt: { header: '', footer: 'Thank you! See you soon.', footerFr: 'Merci! À bientôt.', autoPrint: 'ask', lang: 'en' },
   printer: { driver: 'none', host: '', port: 9100, queue: '', widthChars: 48, codepage: 16, accents: true, openDrawerOnCash: true, drawerPin: 0 },
   terminal: { provider: 'manual', config: {} },
   appointments: { provider: 'none', config: {}, syncMinutes: 5 },
