@@ -35,6 +35,15 @@ await b.page.click('.register-remove >> nth=0')
 await b.page.waitForFunction(() => document.querySelectorAll('.register-line').length === 1)
 assert.equal(await b.page.locator('.modal').count(), 0)
 
+// A starting price offers final prices, and the one chosen is the one on the sale.
+await b.page.click('.register-tabs button:has-text("Nail services")')
+await b.page.click('.register-addons button:has-text("French Tip")')
+const prices = b.page.locator('.register-prices button')
+assert.deepEqual(await prices.allTextContents(), ['$10', '$15', '$20', '$25', '$30'])
+await prices.nth(1).click()
+await b.page.click('.modal button:has-text("Add at $15.00")')
+assert.match(await lines.last().textContent(), /French Tip.*\$15\.00/)
+
 // Refund, then close the day to the cent.
 const [last] = await b.call('sales.search', {})
 const sale = await b.call('sales.get', { id: last.id })

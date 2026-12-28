@@ -4,7 +4,7 @@ import type { Customer, Discount, Item } from '@shared/types'
 import { Button, Field, Input, Keypad, Modal, SearchBox, Toggle } from '@/ui/kit'
 import { app, refreshShift, useSettings } from '@/lib/app'
 import { attempt, call, useCall } from '@/lib/api'
-import { $, L, nameOf } from '@/lib/i18n'
+import { $, L, nameOf, short } from '@/lib/i18n'
 import { useDebounced } from '@/lib/store'
 import { toast } from '@/ui/overlays'
 import { DiscountPicker } from './DiscountPicker'
@@ -22,9 +22,9 @@ export function PriceDialog({ item, onDone, onClose }: Close & { item: Item; onD
   return (
     <Modal title={nameOf(item)} onClose={onClose} size="s" footer={<Button big block kind="primary" disabled={!cents} onClick={ok}>{cents ? L(`Add at ${$(cents)}`, `Ajouter à ${$(cents)}`) : L('Type the price', 'Entrez le prix')}</Button>}>
       {from > 0 && <>
-        <p className="muted center">{L(`Starts at ${$(from)}. Is there anything extra?`, `À partir de ${$(from)}. Y a-t-il un supplément?`)}</p>
-        <div className="register-extra-price">{[0, 500, 1000, 1500, 2000].map((x) => (
-          <Button key={x} aria-pressed={cents === from + x} onClick={() => { setCents(from + x); setTyped(false) }}>{x ? `+${x / 100}` : L('No extra', 'Sans')}</Button>
+        <p className="muted center">{L('Choose the final price, or type it.', 'Choisissez le prix final, ou entrez-le.')}</p>
+        <div className="register-prices">{[0, 500, 1000, 1500, 2000].map((x) => from + x).map((p) => (
+          <Button key={p} aria-pressed={cents === p} onClick={() => { setCents(p); setTyped(false) }}>{short(p)}</Button>
         ))}</div>
       </>}
       <Keypad value={cents} onChange={type} onEnter={ok} />

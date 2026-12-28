@@ -20,7 +20,7 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 - **Add-ons** offered once a service that fits is chosen, given to the same person as the service.
 - **Canada and the United States**: every province, territory and state, with rates you can edit.
 - **Updates** that install from Settings, by themselves only if the owner says yes.
-- **Starting prices** like "55+": the register asks if there is anything extra.
+- **Starting prices** like "55+": the register asks for the final price, with the usual ones as buttons.
 
 ## When the internet is down
 
