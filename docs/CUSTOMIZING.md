@@ -38,7 +38,7 @@ The app in **Applications** can be deleted and replaced at any time. This folder
 ## Publishing an update
 
 1. Raise `version` in `package.json` and merge to `main`.
-2. The **Mac app** workflow tests it, builds it and makes a GitHub release, then starts it once on a Mac as an extra check. A version that is already published is skipped. Registers look at the latest release, compare the version, and check the file's SHA-256 fingerprint before installing.
+2. The **Mac app** workflow tests it, builds it and makes a GitHub release. It is not started on a Mac first: run the workflow by hand from the Actions tab for that check. A version that is already published is skipped. Registers look at the latest release, compare the version, and check the file's SHA-256 fingerprint before installing.
 
 So every new version number on `main` goes out to the registers that opted in: merge only what is finished.
 
