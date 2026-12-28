@@ -72,6 +72,23 @@ it('upgrades data made by the first version', async () => {
   expect(db.prepare('SELECT price_cents, price_from FROM items').get()).toEqual({ price_cents: 2500, price_from: 0 })
 })
 
+it('continues a bilingual store in one receipt language', async () => {
+  const { default: Database } = await import('better-sqlite3')
+  const { migrate, migrations } = await import('../src/main/db/schema')
+  const after = (json: object): unknown => {
+    const db = new Database(':memory:')
+    for (const m of migrations.slice(0, 6)) db.exec(m)
+    db.pragma('user_version = 6')
+    db.prepare('INSERT INTO settings (id, json) VALUES (1, ?)').run(JSON.stringify(json))
+    migrate(db)
+    return JSON.parse((db.prepare('SELECT json FROM settings').get() as { json: string }).json)
+  }
+  const gst = { id: 'gst' }, qst = { id: 'qst' }
+  expect(after({ language: 'en', taxes: [gst, qst], receipt: { lang: 'both', footer: 'Hi' } })).toEqual({ language: 'en', taxes: [gst, qst], receipt: { lang: 'fr', footer: 'Hi' } })
+  expect(after({ language: 'en', taxes: [gst], receipt: { lang: 'both' } })).toMatchObject({ receipt: { lang: 'en' } })
+  expect(after({ language: 'en', taxes: [gst, qst], receipt: { lang: 'en' } })).toMatchObject({ receipt: { lang: 'en' } })
+})
+
 it('imports add-ons with the categories they go with', async () => {
   const { catalogService } = await import('../src/main/services/catalog')
   const { testCtx } = await import('./helpers')

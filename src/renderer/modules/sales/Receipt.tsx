@@ -8,7 +8,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return <div className={strong ? 'sales-row strong' : 'sales-row'}><span>{label}</span><span className="num">{value}</span></div>
 }
 
-/** The sale as it would look on paper. */
+/** The whole sale for the team. The printed receipt leaves out who did what. */
 export function Receipt({ sale, onOpen }: { sale: Sale; onOpen: (id: string) => void }): JSX.Element {
   const store = useSettings().store
   return (
@@ -35,7 +35,7 @@ export function Receipt({ sale, onOpen }: { sale: Sale; onOpen: (id: string) => 
       <hr />
       <Row label={L('Subtotal', 'Sous-total')} value={$(sale.subtotalCents)} />
       {sale.discountCents !== 0 && <Row label={L('Discounts', 'Rabais')} value={$(-sale.discountCents)} />}
-      {sale.taxes.map((t) => <Row key={t.taxId} label={`${nameOf(t)} ${getLang() === 'fr' ? rate(t.ratePpm).replace('.', ',') : rate(t.ratePpm)}`} value={$(t.cents)} />)}
+      {sale.taxes.map((t) => <Row key={t.taxId} label={`${nameOf(t)} ${rate(t.ratePpm, getLang())}`} value={$(t.cents)} />)}
       <Row strong label="Total" value={$(sale.totalCents)} />
       {sale.tipCents !== 0 && <Row label={L('Tip', 'Pourboire')} value={$(sale.tipCents)} />}
       {sale.roundingCents !== 0 && <Row label={L('Cash rounding', 'Arrondi (comptant)')} value={$(sale.roundingCents)} />}

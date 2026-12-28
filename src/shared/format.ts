@@ -12,7 +12,8 @@ export function parseMoney(s: string): number | null {
   if (!/^-?(\d+\.?\d{0,2}|\.\d{1,2})$/.test(t)) return null
   return Math.round(parseFloat(t) * 100)
 }
-export const rate = (ppm: number): string => `${+(ppm / 10_000).toFixed(4)}%`
+/** 99750 → "9.975%" / "9,975 %" */
+export const rate = (ppm: number, lang: Lang = 'en'): string => { const n = String(+(ppm / 10_000).toFixed(4)); return lang === 'fr' ? `${n.replace('.', ',')}\u00a0%` : `${n}%` }
 /** Local-calendar day range as ISO instants, [from, to). */
 export function dayRange(d: Date, days = 1): { from: string; to: string } {
   const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)

@@ -17,10 +17,10 @@ export function loadPayments(ctx: Ctx, column: 'ticket_id' | 'sale_id', id: stri
 }
 
 interface SaleRow { id: string; number: number; type: 'sale' | 'refund'; refund_of: string | null; refund_of_number: number | null; reason: string; shift_id: string; cashier_id: string; cashier_name: string; customer_id: string | null; customer_name: string | null; note: string; subtotal_cents: number; discount_cents: number; net_cents: number; tax_cents: number; taxes: string; total_cents: number; tip_cents: number; rounding_cents: number; created_at: string }
-interface LineRow { id: string; kind: SaleLine['kind']; item_id: string | null; category_name: string | null; name: string; qty: number; unit_cents: number; gross_cents: number; discount_cents: number; net_cents: number; tax_cents: number; taxes: string; staff_id: string | null; staff_name: string | null; commission_pct: number; gift_code: string | null; refund_of: string | null; refunded_qty: number; refunded_net: number; refunded_tax: number }
+interface LineRow { id: string; kind: SaleLine['kind']; item_id: string | null; category_name: string | null; name: string; name_en: string | null; name_fr: string | null; catalog_en: string | null; catalog_fr: string | null; qty: number; unit_cents: number; gross_cents: number; discount_cents: number; net_cents: number; tax_cents: number; taxes: string; staff_id: string | null; staff_name: string | null; commission_pct: number; gift_code: string | null; refund_of: string | null; refunded_qty: number; refunded_net: number; refunded_tax: number }
 
-const lineRows = (ctx: Ctx, saleId: string): LineRow[] => ctx.db.prepare(`SELECT l.*, COALESCE(-SUM(r.qty), 0) AS refunded_qty, COALESCE(-SUM(r.net_cents), 0) AS refunded_net, COALESCE(-SUM(r.tax_cents), 0) AS refunded_tax
-  FROM sale_lines l LEFT JOIN sale_lines r ON r.refund_of = l.id WHERE l.sale_id = ? GROUP BY l.id ORDER BY l.pos`).all(saleId) as LineRow[]
+const lineRows = (ctx: Ctx, saleId: string): LineRow[] => ctx.db.prepare(`SELECT l.*, i.name AS catalog_en, i.name_fr AS catalog_fr, COALESCE(-SUM(r.qty), 0) AS refunded_qty, COALESCE(-SUM(r.net_cents), 0) AS refunded_net, COALESCE(-SUM(r.tax_cents), 0) AS refunded_tax
+  FROM sale_lines l LEFT JOIN sale_lines r ON r.refund_of = l.id LEFT JOIN items i ON i.id = l.item_id WHERE l.sale_id = ? GROUP BY l.id ORDER BY l.pos`).all(saleId) as LineRow[]
 const tipShares = (ctx: Ctx, saleId: string): TipShare[] =>
   ctx.db.prepare('SELECT staff_id AS staffId, staff_name AS staffName, cents FROM tip_shares WHERE sale_id = ? ORDER BY rowid').all(saleId) as TipShare[]
 
@@ -34,7 +34,7 @@ export function loadSale(ctx: Ctx, id: string): Sale {
     cashierName: s.cashier_name, customerId: s.customer_id, customerName: s.customer_name, note: s.note, subtotalCents: s.subtotal_cents, discountCents: s.discount_cents,
     netCents: s.net_cents, taxCents: s.tax_cents, taxes: JSON.parse(s.taxes), totalCents: s.total_cents, tipCents: s.tip_cents, roundingCents: s.rounding_cents, refundedTipCents: refundedTip(ctx, id), createdAt: s.created_at,
     lines: lineRows(ctx, id).map((l) => ({
-      id: l.id, kind: l.kind, itemId: l.item_id, categoryName: l.category_name, name: l.name, qty: l.qty, unitCents: l.unit_cents, grossCents: l.gross_cents, discountCents: l.discount_cents,
+      id: l.id, kind: l.kind, itemId: l.item_id, categoryName: l.category_name, name: l.name, nameEn: l.name_en ?? l.catalog_en, nameFr: l.name_fr ?? l.catalog_fr, qty: l.qty, unitCents: l.unit_cents, grossCents: l.gross_cents, discountCents: l.discount_cents,
       netCents: l.net_cents, taxCents: l.tax_cents, taxes: JSON.parse(l.taxes), staffId: l.staff_id, staffName: l.staff_name, giftCode: l.gift_code, refundOf: l.refund_of,
       refundedQty: l.refunded_qty, refundedNetCents: l.refunded_net, refundedTaxCents: l.refunded_tax
     })),
@@ -120,11 +120,11 @@ function refund(ctx: Ctx, input: Parameters<Handlers['sales.refund']>[0]): Sale 
         JSON.stringify([...taxes.values()]), -total, -tip, rounding, now)
 
     const insert = ctx.db.prepare(`INSERT INTO sale_lines (id, sale_id, pos, kind, item_id, category_name, name, qty, unit_cents, gross_cents, discount_cents, net_cents, tax_cents, taxes,
-        staff_id, staff_name, commission_pct, gift_code, refund_of) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        staff_id, staff_name, commission_pct, gift_code, refund_of, name_en, name_fr) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
     lines.forEach((l, pos) => {
       const o = l.o
       insert.run(ctx.id(), id, pos, o.kind, o.item_id, o.category_name, o.name, -l.qty, o.unit_cents, -l.gross, -(l.gross - l.net), -l.net, -l.tax,
-        JSON.stringify(l.taxes.map((t) => ({ ...t, cents: -t.cents }))), o.staff_id, o.staff_name, o.commission_pct, o.gift_code, o.id)
+        JSON.stringify(l.taxes.map((t) => ({ ...t, cents: -t.cents }))), o.staff_id, o.staff_name, o.commission_pct, o.gift_code, o.id, o.name_en ?? o.catalog_en, o.name_fr ?? o.catalog_fr)
       if (input.restock && o.kind === 'product' && o.item_id && ctx.db.prepare('UPDATE items SET stock_qty = stock_qty + ? WHERE id = ? AND track_stock = 1').run(l.qty, o.item_id).changes) {
         ctx.db.prepare('INSERT INTO stock_moves (id, item_id, delta, reason, sale_id, at) VALUES (?,?,?,?,?,?)').run(ctx.id(), o.item_id, l.qty, 'refund', id, now)
       }

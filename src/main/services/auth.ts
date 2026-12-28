@@ -130,7 +130,7 @@ function validateSettings(s: Settings): void {
   if (!sameShape(defaultSettings, s)) invalid()
   const oneOf = <T>(v: T, list: T[]): void => { if (!list.includes(v)) invalid() }
   oneOf(s.store.country, ['CA', 'US']); oneOf(s.language, ['en', 'fr']); oneOf(s.appearance.mode, ['light', 'dark']); oneOf(s.appearance.textScale, [1, 1.15, 1.3]); oneOf(s.appearance.tileSize, ['medium', 'large'])
-  oneOf(s.receipt.lang, ['en', 'fr', 'both']); oneOf(s.receipt.autoPrint, ['always', 'ask', 'never']); oneOf(s.printer.driver, ['none', 'network', 'usb'])
+  oneOf(s.receipt.lang, ['en', 'fr']); oneOf(s.receipt.autoPrint, ['always', 'ask', 'never']); oneOf(s.printer.driver, ['none', 'network', 'usb'])
   oneOf(s.printer.widthChars, [48, 42, 32]); oneOf(s.printer.drawerPin, [0, 1])
   if (!s.store.name.trim()) invalid('Please enter the store name.', 'Veuillez entrer le nom du commerce.')
   if (!/^#[0-9a-fA-F]{6}$/.test(s.appearance.accent)) invalid('Please choose a colour like #0f6b5c.', 'Choisissez une couleur comme #0f6b5c.')
@@ -214,6 +214,8 @@ export function authService(ctx: Ctx) {
       requirePinShape(input.ownerPin)
       if (input.categories !== undefined && !validCategories(input.categories)) throw bad('Please check the list of services: each needs a name.', 'Vérifiez la liste des services : chacun doit avoir un nom.')
       const settings: Settings = { ...merge<Settings>(merge<Settings>(ctx.settings(), profile.settings), input.settings), setupDone: true }
+      // a store file saved when receipts could be bilingual; same rule as the database step
+      if ((settings.receipt.lang as string) === 'both') settings.receipt = { ...settings.receipt, lang: settings.taxes.some((t) => t.id === 'qst') ? 'fr' : settings.language }
       validateSettings(settings)
       let owner: Staff | undefined
       ctx.db.transaction(() => {
