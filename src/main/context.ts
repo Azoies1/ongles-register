@@ -31,7 +31,7 @@ export interface Ctx {
   secret(key: string): string | null
   setSecret(key: string, value: string): void
   emit<E extends keyof Events>(event: E, payload: Events[E]): void
-  audit(action: string, detail?: string): void
+  /** by: only for work the register does on its own, whoever is signed in */ audit(action: string, detail?: string, by?: string): void
   nextNumber(counter: 'sale' | 'shift'): number
   now(): string
   id(): string
@@ -62,8 +62,8 @@ export function createContext(db: DB, platform: Platform, opts: { practice?: boo
       else db.prepare('INSERT INTO secrets (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, platform.secretBox.encrypt(value))
     },
     emit: opts.emit ?? (() => {}),
-    audit(action, detail = '') {
-      const who = ctx.approvedBy && ctx.approvedBy.id !== ctx.session?.id ? `${ctx.session?.name ?? '-'} (OK: ${ctx.approvedBy.name})` : (ctx.session?.name ?? 'System')
+    audit(action, detail = '', by) {
+      const who = by ?? (ctx.approvedBy && ctx.approvedBy.id !== ctx.session?.id ? `${ctx.session?.name ?? '-'} (OK: ${ctx.approvedBy.name})` : (ctx.session?.name ?? 'System'))
       db.prepare('INSERT INTO audit (at, staff_name, action, detail) VALUES (?, ?, ?, ?)').run(ctx.now(), who, action, detail)
     },
     nextNumber(c) {

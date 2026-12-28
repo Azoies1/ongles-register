@@ -74,7 +74,7 @@ export function Practice(): JSX.Element {
 function words(action: string): string {
   const known: Record<string, [string, string]> = {
     'setup.complete': ['Register set up', 'Caisse configurée'], 'settings.update': ['Settings changed', 'Réglages modifiés'], 'settings.secret': ['Connection key changed', 'Clé de connexion modifiée'],
-    'staff.add': ['Person added', 'Personne ajoutée'], 'staff.update': ['Person changed', 'Personne modifiée'], 'pin.lockout': ['Too many wrong PINs', 'Trop de NIP erronés'],
+    'staff.add': ['Person added', 'Personne ajoutée'], 'staff.update': ['Person changed', 'Personne modifiée'], 'team.match': ['Person matched', 'Personne associée'], 'team.left': ['Person left the team', 'Personne partie'], 'team.back': ['Person back on the team', 'Personne de retour'], 'pin.lockout': ['Too many wrong PINs', 'Trop de NIP erronés'],
     'catalog.item.add': ['Item added', 'Article ajouté'], 'catalog.item.update': ['Item changed', 'Article modifié'], 'catalog.category.add': ['Category added', 'Catégorie ajoutée'], 'catalog.category.update': ['Category changed', 'Catégorie modifiée'], 'catalog.stock': ['Stock changed', 'Stock modifié'], 'catalog.import': ['List imported', 'Liste importée'],
     'practice.on': ['Practice started', 'Pratique commencée'], 'practice.off': ['Practice stopped', 'Pratique arrêtée'], 'printer.setup': ['Printer set up', 'Imprimante configurée'], 'drawer.open': ['Drawer opened', 'Tiroir ouvert'],
     'shift.open': ['Cash drawer opened for the day', 'Caisse ouverte'], 'shift.close': ['Cash drawer closed', 'Caisse fermée'], 'sale.refund': ['Refund', 'Remboursement'], 'sale.tips': ['Tips reassigned', 'Pourboires réattribués'],
