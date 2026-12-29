@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto'
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Handlers } from '@shared/api'
 import type { UpdateState } from '@shared/types'
 import { can } from '@shared/permissions'
 import { AppError, type Ctx } from '../context'
+import { isWhole, removeApp } from '../installer'
 import { cardBusy } from './tickets'
 import { runBackup } from './system'
 
@@ -26,7 +27,7 @@ export function newer(a: string, b: string): boolean {
   return i >= 0 && x[i] > y[i]
 }
 export function readReady(dataDir: string, file = 'ready.json'): Ready | null {
-  try { const r = JSON.parse(readFileSync(join(dirOf(dataDir), file), 'utf8')) as Ready; return existsSync(r.app) && numbers(r.version) ? r : null } catch { return null }
+  try { const r = JSON.parse(readFileSync(join(dirOf(dataDir), file), 'utf8')) as Ready; return isWhole(r.app) && numbers(r.version) ? r : null } catch { return null }
 }
 function writeReady(dataDir: string, r: Ready): void {
   const path = join(dirOf(dataDir), 'ready.json')
@@ -113,9 +114,15 @@ function stateOf(ctx: Ctx): UpdateState {
 function set(ctx: Ctx, patch: Partial<UpdateState>): void { const s = { ...stateOf(ctx), ...patch }; states.set(ctx, s); ctx.emit('updates', s) }
 
 async function stage(ctx: Ctx, zip: string): Promise<string> {
-  const { app, version } = await ctx.platform.installer.unpack(zip, join(dirOf(ctx.platform.dataDir), 'new'))
-  if (!newer(version, ctx.platform.version)) throw new AppError('CONFLICT', `That is version ${version}. This register already has ${ctx.platform.version}.`, `C’est la version ${version}. Cette caisse a déjà la ${ctx.platform.version}.`)
+  // Each update gets its own folder, so the one already waiting stays whole until the next is ready to take its place.
+  const { dataDir, version: current } = ctx.platform, dir = dirOf(dataDir), folder = `new-${ctx.id()}`
+  const { app, version } = await ctx.platform.installer.unpack(zip, join(dir, folder)).catch(async (e) => { await removeApp(join(dir, folder)); throw e })
+  if (!newer(version, current)) {
+    await removeApp(join(dir, folder))
+    throw new AppError('CONFLICT', `That is version ${version}. This register already has ${current}.`, `C’est la version ${version}. Cette caisse a déjà la ${current}.`)
+  }
   writeReady(ctx.platform.dataDir, { version, app, install: ctx.settings().updates.auto })
+  for (const n of readdirSync(dir)) if (n !== folder && /^new|\.zip$/.test(n)) await removeApp(join(dir, n)).catch((e) => console.error('update cleanup', e))
   set(ctx, { status: 'ready', next: version, error: null })
   ctx.audit('update.ready', version)
   return version
@@ -137,8 +144,7 @@ export function checkNow(ctx: Ctx, get: typeof fetch = fetch): Promise<void> {
       set(ctx, { status: 'downloading', next: found.version, notes: found.notes, percent: 0 })
       let shown = 0
       const zip = await download(ctx, found, (done) => { const p = Math.floor((done / found.asset.size) * 100); if (p > shown) set(ctx, { percent: (shown = p) }) }, get)
-      await stage(ctx, zip)
-      rmSync(zip, { force: true })
+      await stage(ctx, zip).finally(() => rmSync(zip, { force: true }))
     } catch (e) {
       const x = e instanceof AppError ? e : new AppError('INTERNAL', 'The update could not be prepared. The register keeps working as before.', 'La mise à jour n’a pas pu être préparée. La caisse fonctionne comme avant.')
       if (!(e instanceof AppError)) console.error('update', e)
@@ -182,6 +188,7 @@ export function updatesService(ctx: Ctx) {
       // With automatic updates the owner already agreed (closing and opening the register installs too), so staff may choose the moment.
       if (!ctx.settings().updates.auto && !can(ctx.session?.role, 'manageSettings')) throw new AppError('CONFLICT', 'Ask the owner to install this update.', 'Demandez au propriétaire d’installer cette mise à jour.')
       const r = readReady(ctx.platform.dataDir)
+      if (!r || !newer(r.version, ctx.platform.version)) set(ctx, { status: 'idle', next: null })
       if (!r || !newer(r.version, ctx.platform.version)) throw new AppError('NOT_FOUND', 'There is no update to install.', 'Il n’y a aucune mise à jour à installer.')
       if (cardBusy(ctx)) throw new AppError('CONFLICT', 'A card payment is not finished. Finish it first, then update.', 'Un paiement par carte n’est pas terminé. Terminez-le avant la mise à jour.')
       ctx.audit('update.install', r.version)

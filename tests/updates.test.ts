@@ -3,31 +3,44 @@ import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { rm } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import { openDb } from '../src/main/db'
-import { SWAP } from '../src/main/installer'
+import { isWhole, SWAP } from '../src/main/installer'
 import { copyBeforeUpdate } from '../src/main/services/system'
-import { checkNow, newer, startUpdates, takePending, updatesService } from '../src/main/services/updates'
+import { checkNow, newer, readReady, startUpdates, takePending, updatesService } from '../src/main/services/updates'
 import { addStaff, testCtx, testPlatform } from './helpers'
 
+/** A small Mac app with a real app.asar in it, which Electron's fs treats as a folder. The tests run inside Electron. */
+function fakeApp(dir: string): string {
+  const app = join(dir, 'Register.app'), c = join(app, 'Contents')
+  for (const d of ['MacOS', 'Resources', 'Frameworks']) mkdirSync(join(c, d), { recursive: true })
+  for (const f of ['Info.plist', 'MacOS/Register', 'Frameworks/x']) writeFileSync(join(c, f), 'x')
+  const json = Buffer.from('{"files":{"a.txt":{"size":1,"offset":"0"}}}'), pad = (4 - (json.length % 4)) % 4, head = Buffer.alloc(16)
+  ;[4, json.length + pad + 8, json.length + pad + 4, json.length].forEach((n, i) => head.writeUInt32LE(n, i * 4))
+  writeFileSync(join(c, 'packed'), Buffer.concat([head, json, Buffer.alloc(pad), Buffer.from('a')]))
+  spawnSync('/bin/mv', [join(c, 'packed'), join(c, 'Resources/app.asar')])
+  return app
+}
 const file = Buffer.from('a new version of the register '.repeat(5000))
 const digest = `sha256:${createHash('sha256').update(file).digest('hex')}`
 const release = (over: object = {}) => ({ tag_name: 'v1.2.0', body: 'Better', assets: [{ name: 'Register-1.2.0-x64.zip', size: file.length, digest, browser_download_url: 'https://github.com/store/register/x.zip', ...over }] })
 function setup(over: object = {}) {
+  let next = '1.2.0'
   const restarts: number[] = []
   const platform = testPlatform({ version: '1.0.0', restart: () => { restarts.push(1) } })
-  platform.installer = { blocked: () => null, unpack: async (_zip, dir) => { const app = join(dir, 'Register.app'); mkdirSync(app, { recursive: true }); return { app, version: '1.2.0' } } }
+  platform.installer = { blocked: () => null, unpack: async (_zip, dir) => ({ app: fakeApp(dir), version: next }) }
   const ctx = testCtx(platform), ranges: (string | null)[] = []
   let cut = 0
   const get = (async (url: string, init?: RequestInit) => {
-    if (String(url).startsWith('https://api.github.com')) return Response.json(release(over))
+    if (String(url).startsWith('https://api.github.com')) return Response.json({ ...release(over), tag_name: `v${next}` })
     const range = new Headers(init?.headers).get('range')
     ranges.push(range)
     const from = range ? Number(/\d+/.exec(range)![0]) : 0
     const body = new ReadableStream({ start(c) { c.enqueue(new Uint8Array(file.subarray(from, cut || undefined))); if (cut) c.error(new Error('lost')); else c.close() } })
     return new Response(body, { status: range ? 206 : 200 })
   }) as unknown as typeof fetch
-  return { ctx, get, ranges, restarts, cutAt: (n: number) => { cut = n }, state: () => updatesService(ctx)['updates.state']() }
+  return { ctx, get, ranges, restarts, cutAt: (n: number) => { cut = n }, publish: (v: string) => { next = v }, state: () => updatesService(ctx)['updates.state']() }
 }
 
 describe('updates', () => {
@@ -92,6 +105,44 @@ describe('updates', () => {
     expect(t.restarts).toHaveLength(1)
     expect(existsSync(join(t.ctx.platform.dataDir, 'backups'))).toBe(false)
     expect(takePending(t.ctx.platform.dataDir, '1.0.0')).toMatchObject({ version: '1.2.0' })
+  })
+  it('replaces an update that is already waiting, and leaves nothing behind', async () => {
+    const t = setup(), dir = t.ctx.platform.dataDir
+    t.ctx.updateSettings({ updates: { auto: true } })
+    fakeApp(join(dir, 'updates', 'new')) // where versions up to 0.5.13 put it
+    // the reason for removeApp: if this ever stops failing, node's own rm is fine again
+    await expect(rm(join(dir, 'updates', 'new'), { recursive: true, force: true })).rejects.toThrow(/ENOTEMPTY/)
+    await checkNow(t.ctx, t.get)
+    const first = readReady(dir)!
+    t.publish('1.3.0')
+    await checkNow(t.ctx, t.get)
+    expect(t.state()).toMatchObject({ status: 'ready', next: '1.3.0', error: null })
+    const second = readReady(dir)!
+    expect([second.version, isWhole(second.app), isWhole(first.app)]).toEqual(['1.3.0', true, false])
+    expect(readdirSync(join(dir, 'updates')).sort()).toEqual([basename(dirname(second.app)), 'ready.json'])
+  })
+  it('keeps the waiting update when the next one cannot be unpacked', async () => {
+    const t = setup(), dir = t.ctx.platform.dataDir
+    t.ctx.updateSettings({ updates: { auto: true } })
+    await checkNow(t.ctx, t.get)
+    t.publish('1.3.0')
+    t.ctx.platform.installer.unpack = async (_zip, d) => { fakeApp(d); throw new Error('disk full') }
+    await checkNow(t.ctx, t.get)
+    expect(t.state()).toMatchObject({ status: 'ready', next: '1.2.0', error: { code: 'INTERNAL' } })
+    expect(readdirSync(join(dir, 'updates'))).toHaveLength(2)
+    expect(isWhole(takePending(dir, '1.0.0')!.app)).toBe(true)
+  })
+  it('never installs an app with parts missing', async () => {
+    for (const part of ['Info.plist', 'MacOS', 'Frameworks', 'Resources/app.asar']) {
+      const t = setup(), dir = t.ctx.platform.dataDir
+      t.ctx.updateSettings({ updates: { auto: true } })
+      await checkNow(t.ctx, t.get)
+      spawnSync('/bin/rm', ['-rf', join(readReady(dir)!.app, 'Contents', part)])
+      expect(takePending(dir, '1.0.0')).toBeNull()
+      await expect(updatesService(t.ctx)['updates.install']()).rejects.toMatchObject({ code: 'NOT_FOUND' })
+      expect(t.restarts).toHaveLength(0)
+      expect(t.state().status).toBe('idle')
+    }
   })
   it('waits for an unfinished card payment', async () => {
     const t = setup()

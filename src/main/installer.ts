@@ -2,7 +2,7 @@
 // The data folder is never touched here.
 import { execFile, spawn } from 'node:child_process'
 import { accessSync, constants, existsSync, readdirSync } from 'node:fs'
-import { mkdir, rm } from 'node:fs/promises'
+import { mkdir } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { AppError } from './context'
@@ -21,10 +21,17 @@ export function blocked(bundle: string, packaged: boolean): AppError | null {
   } catch { return new AppError('INVALID', 'Drag Register into the Applications folder, open it from there, then try again.', 'Glissez Register dans le dossier Applications, ouvrez-la à partir de là, puis réessayez.') }
 }
 
-/** Unzip into `dir` and make sure it really is this app. */
+/** Not node's rm: inside Electron it takes app.asar for a folder, stops halfway, and leaves half an app behind. */
+export const removeApp = async (path: string): Promise<void> => { await run('/bin/rm', ['-rf', path]) }
+/** Every part the app needs to open. Checked before the working app gives up its place. Listed by folder, because asking about app.asar itself is unreliable inside Electron. */
+export function isWhole(app: string): boolean {
+  const has = (dir: string, name = ''): boolean => readdirSync(join(app, 'Contents', dir)).some((n) => n.startsWith(name))
+  try { return has('', 'Info.plist') && has('MacOS') && has('Frameworks') && has('Resources', 'app.asar') } catch { return false }
+}
+
+/** Unzip into the new folder `dir` and make sure it really is this app. */
 export async function unpack(zip: string, dir: string, appId: string): Promise<{ app: string; version: string }> {
   const bad = new AppError('INVALID', 'That file is not an update for this register.', 'Ce fichier n’est pas une mise à jour de cette caisse.')
-  await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   try {
     await run('/usr/bin/ditto', ['-xk', zip, dir])
@@ -33,9 +40,9 @@ export async function unpack(zip: string, dir: string, appId: string): Promise<{
     const app = join(dir, name)
     const { stdout } = await run('/usr/bin/plutil', ['-convert', 'json', '-o', '-', join(app, 'Contents/Info.plist')])
     const info = JSON.parse(stdout) as Record<string, string>
-    if (info.CFBundleIdentifier !== appId || !existsSync(join(app, 'Contents/MacOS', info.CFBundleExecutable))) throw bad
+    if (info.CFBundleIdentifier !== appId || !existsSync(join(app, 'Contents/MacOS', info.CFBundleExecutable)) || !isWhole(app)) throw bad
     return { app, version: info.CFBundleShortVersionString }
-  } catch (e) { await rm(dir, { recursive: true, force: true }); console.error('unpack', e); throw bad }
+  } catch (e) { console.error('unpack', e); throw bad }
 }
 
 /**

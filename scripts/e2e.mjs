@@ -91,7 +91,9 @@ assert.deepEqual([...a.errors, ...b.errors].filter((e) => !/manager/i.test(e)), 
 // "Update ready" shows on any screen after a short pause, stays away during a payment, comes back two hours after "Later", and keeps the open bill.
 const dir = mkdtempSync(join(tmpdir(), 'register-'))
 mkdirSync(join(dir, 'updates'))
-writeFileSync(join(dir, 'updates', 'ready.json'), JSON.stringify({ version: '99.0.0', app: dir, install: true }))
+const waiting = join(dir, 'updates', 'new', 'Register.app')
+for (const part of ['MacOS/Register', 'Resources/app.asar', 'Frameworks/x', 'Info.plist']) { const f = join(waiting, 'Contents', part); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, '') }
+writeFileSync(join(dir, 'updates', 'ready.json'), JSON.stringify({ version: '99.0.0', app: waiting, install: true }))
 const u = await launch({ dataDir: dir, settings: { updates: { auto: true } } })
 await u.call('shift.open', { floatCents: 10000 })
 await u.page.clock.install()
