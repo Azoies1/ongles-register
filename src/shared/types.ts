@@ -120,7 +120,7 @@ export interface Report {
   byTax: { taxId: string; name: string; nameFr: string; cents: number }[]
   byCategory: { name: string; qty: number; netCents: number }[]
   byItem: { name: string; kind: LineKind; qty: number; netCents: number }[]
-  byStaff: { staffId: ID | null; name: string; count: number; servicesNetCents: number; productsNetCents: number; tipCents: number; commissionPct: number; commissionCents: number }[]
+  byStaff: { staffId: ID | null; name: string; count: number; servicesNetCents: number; productsNetCents: number; tipCents: number; commissionPct: number; commissionCents: number; /** before rounding, so that days can be added up */ commissionRaw: number }[]
   byDay: { day: string; count: number; netCents: number; tipCents: number }[]
   /** local hour 0-23 */ byHour: { hour: number; count: number; netCents: number }[]
 }
@@ -153,6 +153,7 @@ export interface Settings {
   appointments: { provider: string; config: Record<string, string>; syncMinutes: number }
   /** where the team list comes from; apart from bookings, with its own key */ team: { provider: string; config: Record<string, string> }
   backup: { folder: string | null; keep: number }
+  /** the private reports website; its key is kept with the secrets */ website: { on: boolean; url: string }
   /** the owner said yes to automatic updates */ updates: { auto: boolean }
 }
 export type DeepPartial<T> = T extends unknown[] ? T : T extends object ? { [K in keyof T]?: DeepPartial<T[K]> } : T
@@ -165,6 +166,7 @@ export interface ProfileCategory { name: string; nameFr: string; color: string; 
 /** Someone in the team system who may already be in the register under a shorter name: a person decides. */
 export interface TeamQuestion { externalId: string; name: string; matches: { id: ID; name: string }[] }
 export interface TeamState { provider: string | null; syncedAt: string | null; error: string | null; questions: TeamQuestion[]; /** owners who left the team system; only a person can remove an owner */ owners: string[] }
+export interface WebsiteState { /** days that still have to be sent */ waiting: number; sentAt: string | null; error: string | null }
 export interface AuditEntry { id: number; at: string; staffName: string; action: string; detail: string }
 export interface UpdateState { version: string; status: 'idle' | 'checking' | 'downloading' | /** seen, but it cannot be installed from here */ 'found' | 'ready'; next: string | null; notes: string; percent: number; error: { code: string; en: string; fr: string } | null; checkedAt: string | null }
 export interface PrintResult { ok: boolean; message: string }

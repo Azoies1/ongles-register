@@ -144,6 +144,7 @@ function validateSettings(s: Settings): void {
       invalid('Please check the taxes: each needs a name and a rate from 0 to 100 %.', 'Vérifiez les taxes : chacune doit avoir un nom et un taux de 0 à 100 %.')
     ids.add(t.id)
   }
+  if (s.website.url && !/^https:\/\/[a-z0-9.-]+\.[a-z]+\/?$/i.test(s.website.url)) invalid('The website address must look like https://name.example.com', 'L’adresse du site doit ressembler à https://nom.exemple.com')
   const logo = s.store.logo
   if (logo !== null && (logo.length > 500 * 1024 || !/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(logo)))
     invalid('The logo must be a PNG or JPEG picture under 500 KB.', 'Le logo doit être une image PNG ou JPEG de moins de 500 Ko.')
@@ -151,7 +152,7 @@ function validateSettings(s: Settings): void {
     || !s.sale.discountPresets.every((n) => int(n, 0, 100)) || !s.tips.presets.every((n) => int(n, 0, 100)) || !int(s.appointments.syncMinutes, 1, 1440) || !int(s.backup.keep, 1, 10_000)) invalid()
 }
 
-const SECRET_KEY = /^(terminal|appointments|team)\.[a-z]+\.[A-Za-z]+$/
+const SECRET_KEY = /^(terminal|appointments|team|website)\.[a-z]+\.[A-Za-z]+$/
 const infos = (list: unknown): AdapterInfo[] => Object.values(list as Record<string, { info: AdapterInfo }>).map((a) => a.info)
 
 // ---------- practice mode ----------

@@ -38,6 +38,9 @@ export interface Api {
   /** Answer a TeamQuestion: this register person, or null for someone new. */
   'team.match': [{ externalId: string; staffId: T.ID | null }, void]
 
+  'website.state': [void, T.WebsiteState]
+  'website.send': [void, { ok: boolean; message: string }]
+
   'customers.search': [{ query: string; limit?: number }, T.Customer[]]
   'customers.get': [{ id: T.ID }, { customer: T.Customer; sales: T.SaleSummary[] }]
   'customers.save': [Partial<T.Customer> & { name: string }, T.Customer]

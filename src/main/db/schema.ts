@@ -61,7 +61,14 @@ UPDATE settings SET json = json_set(json, '$.receipt.lang', CASE WHEN EXISTS (SE
 CREATE INDEX card_refund_sale ON card_refunds(sale_id);
 CREATE UNIQUE INDEX one_live_refund ON card_refunds(sale_id) WHERE status IN ('sending','waiting','unknown');`,
 // one service done by several people: what each did of the line's net amount. The sale itself never changes.
-`CREATE TABLE line_shares (line_id TEXT NOT NULL REFERENCES sale_lines(id), staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, commission_pct REAL NOT NULL, cents INTEGER NOT NULL CHECK (cents > 0), PRIMARY KEY (line_id, staff_id));`
+`CREATE TABLE line_shares (line_id TEXT NOT NULL REFERENCES sale_lines(id), staff_id TEXT NOT NULL, staff_name TEXT NOT NULL, commission_pct REAL NOT NULL, cents INTEGER NOT NULL CHECK (cents > 0), PRIMARY KEY (line_id, staff_id));`,
+// days whose totals changed since they were last sent to the reports website. A shared tip or service changes a past day.
+`CREATE TABLE site_days (day TEXT PRIMARY KEY, rev INTEGER NOT NULL DEFAULT 0);
+CREATE TRIGGER site_sale AFTER INSERT ON sales BEGIN INSERT INTO site_days (day) VALUES (date(NEW.created_at, 'localtime')) ON CONFLICT(day) DO UPDATE SET rev = rev + 1; END;
+CREATE TRIGGER site_tip_in AFTER INSERT ON tip_shares BEGIN INSERT INTO site_days (day) SELECT date(created_at, 'localtime') FROM sales WHERE id = NEW.sale_id ON CONFLICT(day) DO UPDATE SET rev = rev + 1; END;
+CREATE TRIGGER site_tip_out AFTER DELETE ON tip_shares BEGIN INSERT INTO site_days (day) SELECT date(created_at, 'localtime') FROM sales WHERE id = OLD.sale_id ON CONFLICT(day) DO UPDATE SET rev = rev + 1; END;
+CREATE TRIGGER site_share_in AFTER INSERT ON line_shares BEGIN INSERT INTO site_days (day) SELECT date(s.created_at, 'localtime') FROM sales s JOIN sale_lines l ON l.sale_id = s.id WHERE l.id = NEW.line_id ON CONFLICT(day) DO UPDATE SET rev = rev + 1; END;
+CREATE TRIGGER site_share_out AFTER DELETE ON line_shares BEGIN INSERT INTO site_days (day) SELECT date(s.created_at, 'localtime') FROM sales s JOIN sale_lines l ON l.sale_id = s.id WHERE l.id = OLD.line_id ON CONFLICT(day) DO UPDATE SET rev = rev + 1; END;`
 ]
 export function migrate(db: Database.Database): void {
   const at = db.pragma('user_version', { simple: true }) as number
