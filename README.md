@@ -13,6 +13,7 @@ Built first for **Amy Ongles Spa**. The register itself knows nothing about any 
 - **Know your numbers**: sales, taxes, tips, commissions, best sellers; print them or save them for the accountant.
 - **Appointments**: shows the Square schedule and turns a booking into a bill in one click.
 - **People**: customers with notes and history; a PIN for each team member; a manager's PIN for refunds and large discounts.
+- **Add-on: reports on your phone**, off by default: each day's totals go to the store's own private website. See [docs/WEBSITE.md](docs/WEBSITE.md).
 - **Add-on: team from Square**, off by default: new people, names and departures follow Square, bookings stay there.
 - **English and French**, light and dark, three text sizes, and a practice mode to train in.
 

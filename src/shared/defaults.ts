@@ -14,6 +14,7 @@ export const defaultSettings: Settings = {
   appointments: { provider: 'none', config: {}, syncMinutes: 5 },
   team: { provider: 'none', config: {} },
   backup: { folder: null, keep: 60 },
+  website: { on: false, url: '' },
   updates: { auto: false }
 }
 /** Merge objects deeply; arrays and scalars replace. */

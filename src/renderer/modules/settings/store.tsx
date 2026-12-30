@@ -68,7 +68,7 @@ export function Look(): JSX.Element {
 }
 
 export function Features(): JSX.Element {
-  const { modules, team } = useSettings(), teams = useCall('settings.adapters', undefined).data?.teams ?? []
+  const { modules, team, website } = useSettings(), teams = useCall('settings.adapters', undefined).data?.teams ?? []
   const list: [ModuleId, string, string][] = [
     ['appointments', L('Appointments', 'Rendez-vous'), L('Today’s bookings, ready to be paid.', 'Les réservations du jour, prêtes à encaisser.')],
     ['customers', L('Customers', 'Clients'), L('Keep names, phone numbers and visit history.', 'Noms, numéros de téléphone et historique des visites.')],
@@ -82,11 +82,11 @@ export function Features(): JSX.Element {
   return <>
     <p className="muted">{L('Turn off what you do not use: its button disappears from the side menu. Nothing is deleted.', 'Désactivez ce que vous n’utilisez pas : le bouton disparaît du menu. Rien n’est effacé.')}</p>
     <div className="panel">{list.map(([id, label, help]) => <Toggle key={id} label={label} help={help} on={modules[id]} onChange={(v) => void save({ modules: { [id]: v } })} />)}</div>
-    {!!teams.length && <>
-      <h3>{L('Add-ons', 'Extras')}</h3>
-      <div className="panel">{teams.map((t) => <Toggle key={t.id} label={L(`Team from ${t.name}`, `Équipe de ${t.name}`)} help={L(`Your team follows the one in ${t.name}. Bookings stay there.`, `Votre équipe suit celle de ${t.name}. Les rendez-vous restent là-bas.`)} on={team.provider === t.id} onChange={(v) => void save({ team: { provider: v ? t.id : 'none' } })} />)}
-        {team.provider !== 'none' && <div className="settings-setup"><Button onClick={() => go('settings', { section: 'team' })}>{L('Set it up', 'Configurer')}</Button></div>}</div>
-    </>}
+    <h3>{L('Add-ons', 'Extras')}</h3>
+    <div className="panel">{teams.map((t) => <Toggle key={t.id} label={L(`Team from ${t.name}`, `Équipe de ${t.name}`)} help={L(`Your team follows the one in ${t.name}. Bookings stay there.`, `Votre équipe suit celle de ${t.name}. Les rendez-vous restent là-bas.`)} on={team.provider === t.id} onChange={(v) => void save({ team: { provider: v ? t.id : 'none' } })} />)}
+      {team.provider !== 'none' && <div className="settings-setup"><Button onClick={() => go('settings', { section: 'team' })}>{L('Set it up', 'Configurer')}</Button></div>}
+      <Toggle label={L('Reports on your phone', 'Rapports sur votre téléphone')} help={L('Sends each day’s totals to your own private website.', 'Envoie les totaux de chaque jour à votre propre site privé.')} on={website.on} onChange={(on) => void save({ website: { on } })} />
+      {website.on && <div className="settings-setup"><Button onClick={() => go('settings', { section: 'website' })}>{L('Set it up', 'Configurer')}</Button></div>}</div>
     <p className="muted small">{L('The Register and Settings are always there.', 'La Caisse et les Réglages restent toujours là.')}</p>
   </>
 }

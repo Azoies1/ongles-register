@@ -16,6 +16,7 @@ import { recoverRefunds } from './services/refunds'
 import { cardBusy } from './services/tickets'
 import { startAppointmentSync } from './services/appointments'
 import { startTeamSync } from './services/team'
+import { startWebsite } from './services/website'
 import { fit, readPlace, savePlace } from './window'
 
 // Tests point the register at a throw-away folder (and get their own single-instance lock).
@@ -225,7 +226,7 @@ function start(): void {
   recoverRefunds(ctx).catch((e) => console.error('recover', e))
   stops.push(startUpdates(ctx))
   // Practice mode has no keys and must never touch the real backups.
-  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startBackups(ctx))
+  if (!ctx.practice) stops.push(startAppointmentSync(ctx), startTeamSync(ctx), startWebsite(ctx), startBackups(ctx))
 }
 
 if (!app.requestSingleInstanceLock()) app.quit()

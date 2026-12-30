@@ -136,7 +136,7 @@ export function runReport(ctx: Ctx, scope: Scope): Report {
   const current = new Map((ctx.db.prepare('SELECT id, name, commission_pct FROM staff').all() as { id: string; name: string; commission_pct: number }[]).map((s) => [s.id, s]))
   const person = (id: string | null, name: string | null): StaffAcc => bump(staff, id, () => ({
     staffId: id, name: (id && current.get(id)?.name) || name || (fr ? 'Non attribué' : 'Unassigned'), count: 0, servicesNetCents: 0, productsNetCents: 0, tipCents: 0,
-    commissionPct: (id && current.get(id)?.commission_pct) || 0, commissionCents: 0, raw: 0, sales: new Set<string>()
+    commissionPct: (id && current.get(id)?.commission_pct) || 0, commissionCents: 0, commissionRaw: 0, raw: 0, sales: new Set<string>()
   }))
   for (const l of goods) {
     for (const d of doers(l)) {
@@ -147,7 +147,7 @@ export function runReport(ctx: Ctx, scope: Scope): Report {
     }
   }
   for (const t of childRows<{ staff_id: string; staff_name: string; cents: number }>(ctx, w, 'SELECT x.* FROM tip_shares x')) person(t.staff_id, t.staff_name).tipCents += t.cents
-  const byStaff = [...staff.values()].map(({ raw, sales: ids, ...p }) => ({ ...p, count: ids.size, commissionCents: Math.round(raw) || 0 }))
+  const byStaff = [...staff.values()].map(({ raw, sales: ids, ...p }) => ({ ...p, count: ids.size, commissionCents: Math.round(raw) || 0, commissionRaw: raw }))
 
   const days = new Map<string, Report['byDay'][number]>()
   const newDay = (day: string) => () => ({ day, count: 0, netCents: 0, tipCents: 0 })

@@ -13,6 +13,7 @@ export const channelAccess: Record<Channel, Permission | 'public' | 'setup'> = {
   'settings.update': 'manageSettings', 'settings.setSecret': 'manageSettings', 'settings.secrets': 'manageSettings', 'settings.adapters': 'manageSettings',
   'catalog.list': 'sell', 'catalog.saveCategory': 'manageCatalog', 'catalog.saveItem': 'manageCatalog', 'catalog.reorder': 'manageCatalog', 'catalog.adjustStock': 'manageCatalog', 'catalog.applyTaxes': 'manageSettings', 'catalog.importCsv': 'manageCatalog',
   'staff.list': 'sell', 'staff.save': 'manageStaff', 'team.state': 'manageStaff', 'team.sync': 'manageStaff', 'team.match': 'manageStaff',
+  'website.state': 'manageSettings', 'website.send': 'manageSettings',
   'customers.search': 'sell', 'customers.get': 'sell', 'customers.save': 'sell', 'customers.archive': 'manageCatalog',
   'tickets.list': 'sell', 'tickets.save': 'sell', 'tickets.remove': 'sell',
   'checkout.get': 'sell', 'checkout.pay': 'sell', 'checkout.unpay': 'sell', 'checkout.terminalStart': 'sell', 'checkout.terminalCheck': 'sell', 'checkout.terminalResolve': 'sell', 'checkout.complete': 'sell',

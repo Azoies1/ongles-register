@@ -1,10 +1,10 @@
 // Card terminal, appointment system and team list. The forms come from settings.adapters, so a new provider needs no screen.
 import { useState } from 'react'
-import { IdCard, PlugZap, RefreshCw } from 'lucide-react'
+import { IdCard, PlugZap, RefreshCw, Send } from 'lucide-react'
 import type { AdapterInfo } from '@shared/types'
 import { go, useSettings } from '@/lib/app'
 import { attempt, call, useCall } from '@/lib/api'
-import { L } from '@/lib/i18n'
+import { L, dateTime } from '@/lib/i18n'
 import { confirm } from '@/ui/overlays'
 import { Button, Field, Input, Segmented } from '@/ui/kit'
 import { markSaved, save, SavedInput } from './parts'
@@ -55,6 +55,26 @@ export function Team(): JSX.Element | null {
     <p className="muted">{L(`New people, names and departures are copied from ${adapter.name}. Roles and PINs stay in the register, and owners are never removed. Bookings are not copied.`, `Les arrivées, les noms et les départs sont copiés de ${adapter.name}. Les rôles et les NIP restent dans la caisse, et les propriétaires ne sont jamais retirés. Les rendez-vous ne sont pas copiés.`)}</p>
     <Form kind="team" adapter={adapter} config={team.config} />
     <div><Button icon={IdCard} onClick={() => go('staff')}>{L('See the team', 'Voir l’équipe')}</Button></div>
+  </>
+}
+
+/** An add-on, turned on in Features. The website itself is set up apart: see docs/WEBSITE.md. */
+export function Website(): JSX.Element {
+  const { website } = useSettings(), secrets = useCall('settings.secrets', undefined), state = useCall('website.state', undefined)
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null), [busy, setBusy] = useState(false)
+  const send = async (): Promise<void> => { setBusy(true); setResult(null); setResult((await attempt(call('website.send'))) ?? null); setBusy(false); state.reload() }
+  const key = (id: string, label: string): JSX.Element => <Secret name={`website.access.${id}`} label={label} help="" saved={!!secrets.data?.[`website.access.${id}`]} done={secrets.reload} />
+  return <>
+    <p className="muted">{L('Sends each day’s totals, with names, tips and commissions of the team. Clients, card details and PINs stay here.', 'Envoie les totaux de chaque jour, avec les noms, pourboires et commissions de l’équipe. Les clients, les cartes et les NIP restent ici.')}</p>
+    <div className="panel stack">
+      <Field label={L('Website address', 'Adresse du site')}><SavedInput live placeholder="https://" value={website.url} onSave={(v) => save({ website: { url: v.trim() } })} /></Field>
+      {key('clientId', L('Key, part 1 (Client ID)', 'Clé, partie 1 (Client ID)'))}
+      {key('clientSecret', L('Key, part 2 (Client Secret)', 'Clé, partie 2 (Client Secret)'))}
+    </div>
+    <div><Button kind="primary" icon={Send} busy={busy} onClick={() => void send()}>{L('Send now', 'Envoyer maintenant')}</Button></div>
+    {result ? <p role="status" className={`notice ${result.ok ? 'good' : 'bad'}`}>{result.message}</p>
+      : state.data?.error ? <p className="notice bad">{state.data.error}</p>
+        : state.data?.sentAt && <p className="muted small">{L(`Last sent ${dateTime(state.data.sentAt)}.`, `Dernier envoi : ${dateTime(state.data.sentAt)}.`)}</p>}
   </>
 }
 

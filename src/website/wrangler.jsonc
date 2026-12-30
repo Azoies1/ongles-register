@@ -1,0 +1,10 @@
+// See docs/WEBSITE.md. Turn on Access for this Worker before connecting a register.
+{
+  "name": "register-reports",
+  "main": "../../out/website/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "npm run website", "cwd": "../.." },
+  "d1_databases": [{ "binding": "DB", "database_name": "register-reports" }]
+}
